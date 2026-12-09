@@ -159,10 +159,12 @@ async def finish(bot, svc: Services, chat_id: int) -> str | None:
             status = T.AU_SOLD.format(who=await _name(svc, buyer), amount=_n(amount), fee=_n(fee))
             break
     text, _ = await view(svc, a, status)
+    from zhoo.systems import botstate
     try:
         if a.message_id is not None:
             await bot.edit_message_text(text, chat_id=chat_id, message_id=a.message_id, reply_markup=None)
-        await bot.send_message(chat_id, status)
+        if not await botstate.is_quiet(svc, chat_id):     # موقوفة: الصفقة تتم بصمت
+            await bot.send_message(chat_id, status)
     except TelegramError:
         pass
     return status

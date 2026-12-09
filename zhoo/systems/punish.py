@@ -13,7 +13,6 @@ from zhoo.core import texts as T
 from zhoo.core.commands import registry
 from zhoo.core.context import CommandContext, Services
 from zhoo.core.durations import DurationError, format_duration, parse_duration
-from zhoo.core.fmt import duration as fmt_remaining
 from zhoo.core.fmt import esc, mention
 from zhoo.core.moderation import KIND_EMOJI, KIND_NAMES, WARN_ACTIONS, PunishDecision
 from zhoo.core.normalize import normalize

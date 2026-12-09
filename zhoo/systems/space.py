@@ -23,7 +23,7 @@ from zhoo.core import space_art, universe as U
 from zhoo.core import texts as T
 from zhoo.core.commands import registry
 from zhoo.core.context import CommandContext, Services
-from zhoo.core.fmt import duration, esc, mention
+from zhoo.core.fmt import duration, mention
 from zhoo.core.ratelimit import RateLimiter
 from zhoo.data import space_bank as B
 from zhoo.database.db import now

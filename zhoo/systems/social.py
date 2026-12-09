@@ -321,7 +321,7 @@ registry.command("pairs_off", ("تعطيل الثنائيات",), section=S, min
                  description="يوقف نظام الثنائيات", order=21)(_pairs_disable)
 
 
-@registry.command("pair_request", ("ارتباط", "طلب ارتباط"), section=S, args="target", usage="بالرد/اليوزر",
+@registry.command("pair_request", ("ارتباط", "طلب ارتباط", "زواج", "طلب زواج"), section=S, args="target", usage="بالرد/اليوزر",
                   description="طلب ارتباط (لازم الطرف الثاني يوافق)", order=10)
 async def cmd_pair_request(cx: CommandContext) -> None:
     if not await _pairs_on(cx):
@@ -360,7 +360,7 @@ async def on_pair_button(q, msg: Message, svc: Services, from_raw: str, to_raw: 
         await q.answer(T.PAIR_NOT_YOURS, show_alert=True)
         return
     chat_id = msg.chat.id
-    ua, ub = await svc.users.get(a), await svc.users.get(b)
+    ua = await svc.users.get(a)
     ma = mention(a, ua.full_name if ua else str(a))
     mb = mention(b, q.from_user.full_name)
     if action == "r":
@@ -378,7 +378,7 @@ async def on_pair_button(q, msg: Message, svc: Services, from_raw: str, to_raw: 
         pass
 
 
-@registry.command("pair_unlink", ("فك الارتباط", "فك ارتباطي", "انفصال"), section=S,
+@registry.command("pair_unlink", ("فك الارتباط", "فك ارتباطي", "انفصال", "طلاق"), section=S,
                   description="يفك ارتباطك (حقك بأي وقت)", order=11)
 async def cmd_pair_unlink(cx: CommandContext) -> None:
     partner_id = await cx.services.social.unlink(cx.chat.id, cx.user.id)

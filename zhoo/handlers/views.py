@@ -8,7 +8,7 @@ from zhoo import __version__
 from zhoo.core import texts as T
 from zhoo.core.context import Services
 from zhoo.core.fmt import duration, esc
-from zhoo.core.ranks import Rank, rank_label
+from zhoo.core.ranks import Rank
 
 
 def help_main_text(rank: Rank, private: bool = False) -> str:

@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import logging
-import time
 
 from telegram import Chat, InlineKeyboardButton, InlineKeyboardMarkup, Message, Update, User
 from telegram.error import BadRequest, TelegramError

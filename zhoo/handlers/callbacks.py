@@ -12,7 +12,7 @@ from zhoo.core.commands import registry
 from zhoo.core.context import Services, get_services
 from zhoo.core.fmt import mention
 from zhoo.handlers.views import about_text, help_main_text
-from zhoo.systems import channels, cleanup, quicksetup, ranks, swear, youtube
+from zhoo.systems import channels, cleanup, quicksetup, ranks, youtube
 from zhoo.systems import botstate, economy, extras, features, feedback, games, group, locks, owner, protect, punish, social
 from zhoo.keyboards.menus import (SECTION_MAP, back_to_start_keyboard, help_main_keyboard,
                                   section_keyboard, section_text,
@@ -126,9 +126,12 @@ async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
             await social.on_pair_button(q, msg, svc, parts[1], parts[2], parts[3])
         elif kind == "c" and len(parts) == 2:
             await protect.on_captcha_button(q, msg, svc, context.bot, parts[1])
-        elif kind == "st" and len(parts) == 4:
+        elif kind == "sk" and len(parts) == 4:
             from zhoo.systems import stocks
             await stocks.on_button(q, msg, svc, parts[1], parts[2], parts[3])
+        elif kind == "wy" and len(parts) == 3:
+            from zhoo.systems import fun
+            await fun.on_would_button(q, msg, parts[1], parts[2])
         elif kind == "au" and len(parts) == 3:
             from zhoo.systems import auction
             await auction.on_button(q, msg, svc, context.bot, parts[1], parts[2])
@@ -189,7 +192,6 @@ async def _help(q, msg: Message, svc: Services, context, uid_raw: str, section: 
 
 async def _start(q, msg: Message, svc: Services, context, action: str) -> None:
     user = q.from_user
-    is_dev = svc.perms.is_developer(user.id)
     if msg.chat.type != Chat.PRIVATE:
         await q.answer(STALE)
         return

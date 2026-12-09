@@ -28,8 +28,8 @@ LIGHT, MEDIUM, SEVERE = 1, 2, 3
 LEVELS = (LIGHT, MEDIUM, SEVERE)
 
 _TASHKEEL = re.compile("[ؐ-ًؚ-ٰٟۖ-ۭ]")
-_INVISIBLE = re.compile("[­͏؜ᅟᅠ឴឵᠎​-‏"
-                        "‪-‮⁠-⁯ㅤ﻿ﾠ]")
+_INVISIBLE = re.compile("[\u00ad͏\u061cᅟᅠ឴឵\u180e\u200b-\u200f"
+                        "\u202a-\u202e\u2060-\u206fㅤ\ufeffﾠ]")
 _LETTERS = re.compile("[ء-يa-z]+")
 _NON_LETTER = re.compile("[^ء-يa-z]")
 _REPEAT = re.compile(r"(.)\1+")

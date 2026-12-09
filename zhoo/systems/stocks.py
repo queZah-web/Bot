@@ -4,7 +4,7 @@
 عمولة التداول 1%، والأرباح (التوزيعات) تنضاف لأمر «ارباحي».
 
 «البورصة» ⋅ «سهم زهو» ⋅ «شراء سهم زهو 10» ⋅ «بيع سهم زهو 10» ⋅ «اسهمي»
-callback: st:<فعل>:<الرمز>:<العدد>   v=عرض ⋅ b=شراء ⋅ s=بيع ⋅ h=البورصة
+callback: sk:<فعل>:<الرمز>:<العدد>   v=عرض ⋅ b=شراء ⋅ s=بيع ⋅ h=البورصة
 """
 from __future__ import annotations
 
@@ -142,7 +142,7 @@ async def buy(svc: Services, chat_id: int, user_id: int, c: Company, qty: int) -
     total = cost + max(1, cost * FEE_PCT // 100)
     try:
         async with svc.db.transaction() as conn:
-            balance = await svc.economy.change_in(conn, chat_id, user_id, -total, "stock_buy", c.ticker)
+            await svc.economy.change_in(conn, chat_id, user_id, -total, "stock_buy", c.ticker)
             await conn.execute(
                 "INSERT INTO stocks (chat_id, user_id, ticker, qty, paid) VALUES (?, ?, ?, ?, ?) "
                 "ON CONFLICT (chat_id, user_id, ticker) DO UPDATE SET qty = qty + ?, paid = paid + ?",
@@ -176,7 +176,7 @@ def board_view() -> tuple[str, InlineKeyboardMarkup]:
         lines.append(T.STK_LINE.format(emoji=c.emoji, name=c.name, ticker=c.ticker, price=_n(price(c)),
                                        pct=_pct(change(c, 24)), flag=flag))
     lines += [T.LINE, T.STK_TIP]
-    kb = [Btn(f"{c.emoji} {c.ticker}", callback_data=f"st:v:{c.ticker}:0") for c in COMPANIES]
+    kb = [Btn(f"{c.emoji} {c.ticker}", callback_data=f"sk:v:{c.ticker}:0") for c in COMPANIES]
     return "\n".join(lines), InlineKeyboardMarkup([kb[i:i + 5] for i in range(0, len(kb), 5)])
 
 
@@ -202,14 +202,14 @@ async def card_view(svc: Services, chat_id: int, user_id: int, c: Company, note:
     if note:
         lines += [T.LINE, note]
     t = c.ticker
-    kb = [[Btn(T.STK_BTN_BUY.format(n=1), callback_data=f"st:b:{t}:1"),
-           Btn(T.STK_BTN_BUY.format(n=10), callback_data=f"st:b:{t}:10"),
-           Btn(T.STK_BTN_BUY.format(n=100), callback_data=f"st:b:{t}:100")]]
+    kb = [[Btn(T.STK_BTN_BUY.format(n=1), callback_data=f"sk:b:{t}:1"),
+           Btn(T.STK_BTN_BUY.format(n=10), callback_data=f"sk:b:{t}:10"),
+           Btn(T.STK_BTN_BUY.format(n=100), callback_data=f"sk:b:{t}:100")]]
     if mine[0]:
-        kb.append([Btn(T.STK_BTN_SELL.format(n=1), callback_data=f"st:s:{t}:1"),
-                   Btn(T.STK_BTN_SELL.format(n=10), callback_data=f"st:s:{t}:10"),
-                   Btn(T.STK_BTN_SELL_ALL, callback_data=f"st:s:{t}:{mine[0]}")])
-    kb.append([Btn(T.STK_BTN_BOARD, callback_data="st:h:0:0")])
+        kb.append([Btn(T.STK_BTN_SELL.format(n=1), callback_data=f"sk:s:{t}:1"),
+                   Btn(T.STK_BTN_SELL.format(n=10), callback_data=f"sk:s:{t}:10"),
+                   Btn(T.STK_BTN_SELL_ALL, callback_data=f"sk:s:{t}:{mine[0]}")])
+    kb.append([Btn(T.STK_BTN_BOARD, callback_data="sk:h:0:0")])
     return "\n".join(lines), InlineKeyboardMarkup(kb)
 
 

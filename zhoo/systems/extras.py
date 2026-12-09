@@ -354,7 +354,7 @@ for _gid, (_triggers, _) in bank.REPLY_GROUPS.items():
         _TRIGGERS[tuple(normalize(_t).split())] = _gid
 _MAX_TRIGGER_WORDS = max(len(k) for k in _TRIGGERS)
 PREFIX_MAX_WORDS = 7                       # «السلام عليكم يا جماعة الخير» تنحسب، الجمل الطويلة لا
-from zhoo.systems.zhoo_replies import gate as _source_limiter  # noqa: E402  رد وحد لكل شخص كل 10 ثواني
+from zhoo.systems.zhoo_replies import gate as _source_limiter  # noqa: E402,F401  رد وحد لكل شخص كل 10 ثواني
 _chat_source_limiter = RateLimiter(12, 60)  # المجموعة كلها: 12 رد بالدقيقة (ضد الزحمة)
 _last_reply: dict[tuple[int, str], int] = {}
 _STRIP = " !.،,؟?~…🌸🤍❤️♥️✨🌹🌷💐😍🥰😊☺️🙏"

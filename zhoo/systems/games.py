@@ -318,7 +318,7 @@ async def check_answer(context, svc: Services, msg: Message, chat, user: User) -
         if not keys & game.keys:
             game.tried.add(user.id)
             return False
-    if game.anti_copy and any(ch in msg.text for ch in (ZWNJ, "​", "‍")):
+    if game.anti_copy and any(ch in msg.text for ch in (ZWNJ, "\u200b", "\u200d")):
         if svc.notice_limiter.hit(("copy", chat.id, user.id)):
             await msg.reply_text(T.TYPING_COPY)
         return False

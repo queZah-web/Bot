@@ -1625,7 +1625,7 @@ CLEAR_ALL_DONE = title("تَـمَّ مَـسْـح الـرُّتَـب", "🧹
 CLEAR_LIST_DONE = f"{BULLET} انفكت القيود عن <b>{{n}}</b> من {{what}} ✨"
 CLEAR_LIST_EMPTY = f"{BULLET} ماكو {{what}} حالياً 🌸"
 PURGE_HINT = f"{BULLET} اكتب العدد (مثل <code>مسح 50</code>) أو رد على رسالة بكلمة <code>مسح</code> 🌸"
-PURGE_DONE = f"🧹 انمسحت <b>{{n}}</b> رسالة"
+PURGE_DONE = "🧹 انمسحت <b>{n}</b> رسالة"
 FILTER_HINT = (f"{BULLET} رد على ملصق أو متحركة أو صورة أو فيديو بكلمة <code>منع</code>، "
                "أو اكتب: <code>منع الكلمة</code> 🌸")
 FILTER_ADDED = title("تَـمَّ الـمَـنْـع", "⛔") + f"\n{BULLET} {{what}}\n{BULLET} أي أحد يرسله تنمسح رسالته (المشرفين مستثنين)"
@@ -2046,18 +2046,18 @@ PL_CONFIRM = {
     "warn": title("تَـأْكِـيـد", "⚠️") + f"\n{LINE}\n{BULLET} راح أمسح تحذيرات <b>{{n}}</b> شخص مرة وحدة\n{BULLET} متأكد؟",
 }
 PL_DONE_ONE = {
-    "ban": f"🕊 انفك الحظر عن {{who}} ⋅ بواسطة {{actor}}",
-    "mute": f"🔊 انفك الكتم عن {{who}} ⋅ بواسطة {{actor}}",
-    "restrict": f"✨ انفك التقييد عن {{who}} ⋅ بواسطة {{actor}}",
-    "warn": f"🤍 انمسحت تحذيرات {{who}} ⋅ بواسطة {{actor}}",
+    "ban": "🕊 انفك الحظر عن {who} ⋅ بواسطة {actor}",
+    "mute": "🔊 انفك الكتم عن {who} ⋅ بواسطة {actor}",
+    "restrict": "✨ انفك التقييد عن {who} ⋅ بواسطة {actor}",
+    "warn": "🤍 انمسحت تحذيرات {who} ⋅ بواسطة {actor}",
 }
 PL_DONE_ONE_ALERT = {"ban": "انفك الحظر 🕊", "mute": "انفك الكتم 🔊", "restrict": "انفك التقييد ✨",
                      "warn": "انمسحت التحذيرات 🤍"}
 PL_DONE_ALL = {
-    "ban": f"🧹 انفك الحظر عن <b>{{n}}</b> شخص ⋅ بواسطة {{actor}}",
-    "mute": f"🧹 انفك الكتم عن <b>{{n}}</b> شخص ⋅ بواسطة {{actor}}",
-    "restrict": f"🧹 انفك التقييد عن <b>{{n}}</b> شخص ⋅ بواسطة {{actor}}",
-    "warn": f"🧹 انمسحت تحذيرات <b>{{n}}</b> شخص ⋅ بواسطة {{actor}}",
+    "ban": "🧹 انفك الحظر عن <b>{n}</b> شخص ⋅ بواسطة {actor}",
+    "mute": "🧹 انفك الكتم عن <b>{n}</b> شخص ⋅ بواسطة {actor}",
+    "restrict": "🧹 انفك التقييد عن <b>{n}</b> شخص ⋅ بواسطة {actor}",
+    "warn": "🧹 انمسحت تحذيرات <b>{n}</b> شخص ⋅ بواسطة {actor}",
 }
 PL_WORKING = "لحظات ⏳"
 PL_EMPTY_ALERT = "القائمة فارغة هسه 🌸"
@@ -2212,10 +2212,10 @@ SP_LINE_SIZE = f"{BULLET} القطر: <b>{{d}}</b> كم ⋅ 🌙 الأقمار:
 SP_RINGS = " ⋅ 💫 إله حلقات"
 SP_LINE_TEMP = f"{BULLET} الحرارة: <b>{{t}}°م</b> ⋅ {{life}}"
 SP_LIFE = {True: "🌱 بيه حياة", False: "🌑 ماكو حياة"}
-SP_LINE_PRICE = f"💰 السعر: <b>{{price}}</b> 🌸"
-SP_LINE_PRICE_SALE = f"🔥 السعر: <b>{{price}}</b> 🌸 بدل <s>{{old}}</s> (تخفيض <b>{{off}}%</b>)"
-SP_LINE_VALUE = f"💰 قيمته بالسوق: <b>{{price}}</b> 🌸 ⋅ يتباع للبنك بـ <b>{{sell}}</b>"
-SP_LINE_INCOME = f"📈 الدخل اليومي: <b>{{n}}</b> 🌸"
+SP_LINE_PRICE = "💰 السعر: <b>{price}</b> 🌸"
+SP_LINE_PRICE_SALE = "🔥 السعر: <b>{price}</b> 🌸 بدل <s>{old}</s> (تخفيض <b>{off}%</b>)"
+SP_LINE_VALUE = "💰 قيمته بالسوق: <b>{price}</b> 🌸 ⋅ يتباع للبنك بـ <b>{sell}</b>"
+SP_LINE_INCOME = "📈 الدخل اليومي: <b>{n}</b> 🌸"
 SP_LINE_FREE = "🟢 متاح للشراء"
 SP_LINE_OWNER = "👑 المالك: {who}"
 SP_LINE_LISTED = "🏷 معروض للبيع بـ <b>{price}</b> 🌸"
@@ -2235,7 +2235,7 @@ SP_BTN_EMPERORS = "👑 أباطرة الكون"
 SP_G_PLANETS = f"{BULLET} الكواكب: <b>{{n}}</b> ⋅ المملوكة هنا: <b>{{owned}}</b>"
 SP_G_MARKET = f"{BULLET} السوق اليوم: {{arrow}} <b>{{pct}}%</b>"
 SP_G_LEVEL = f"{BULLET} مستوى الأسعار: <b>×{{mult}}</b>"
-SP_G_SALE = f"🔥 <b>عليها تخفيض {{off}}%</b> لمدة {{left}}"
+SP_G_SALE = "🔥 <b>عليها تخفيض {off}%</b> لمدة {left}"
 SP_G_NO_SALE = f"{BULLET} ماكو تخفيض هسه ⏳"
 SP_GALAXY_BAD = f"{BULLET} ما لگيت هالمجرة 🌸 اكتب اسمها أو رقمها، مثل: <code>مجرة أندروميدا</code> أو <code>مجرة 2</code>"
 SP_CODE_BAD = f"{BULLET} اكتب كود الكوكب 🌸 مثال: <code>{{example}}</code>"
@@ -2260,8 +2260,8 @@ SP_MINE_HEAD = (title("إِمْـبِـرَاطُـورِيَّـة", "👑") + 
                 f"{BULLET} الدخل اليومي: <b>{{income}}</b> 🌸 (استلمه بأمر <code>ارباحي</code>)")
 SP_SALES_HEAD = title("تَـخْـفِـيـضَـات الـكَـوْن", "🏷")
 SP_SALE_LINE = "🔥 {g} <code>مجرة {num}</code> ⋅ تخفيض <b>{off}%</b>"
-SP_SALES_LEFT = f"⏳ التخفيضات الجاية بعد: <b>{{left}}</b>"
-SP_SALES_TIP = f"💡 <i>اشتري بالتخفيض وبيع بعدين للبنك (85% من السوق) وتطلع رابح</i>"
+SP_SALES_LEFT = "⏳ التخفيضات الجاية بعد: <b>{left}</b>"
+SP_SALES_TIP = "💡 <i>اشتري بالتخفيض وبيع بعدين للبنك (85% من السوق) وتطلع رابح</i>"
 SP_MARKET_HEAD = title("سُـوق الـكَـوَاكِـب", "🛍")
 SP_MARKET_EMPTY = f"{BULLET} ماكو كواكب معروضة هسه 🌸 اعرض كوكبك بأمر <code>عرض كوكب الكود السعر</code>"
 SP_EMPERORS_HEAD = title("أَبَـاطِـرَة الـكَـوْن", "👑")
@@ -2334,9 +2334,9 @@ WORTH = (
 
 # ── تجارة الأبعاد 🌀 ─────────────────────────────────
 DM_HOME_HEAD = title("تِـجَـارَة الأَبْـعَـاد", "🌀")
-DM_HERE = f"📍 {{who}} هسه بـ <b>{{dim}}</b>\n<i>{{about}}</i>"
-DM_TRAVELLING = f"🚀 {{who}} مسافر لـ <b>{{dest}}</b> ⋅ يوصل بعد <b>{{left}}</b>"
-DM_CARGO_LINE = f"📦 المخزن: <b>{{load}}</b> / {{cap}}"
+DM_HERE = "📍 {who} هسه بـ <b>{dim}</b>\n<i>{about}</i>"
+DM_TRAVELLING = "🚀 {who} مسافر لـ <b>{dest}</b> ⋅ يوصل بعد <b>{left}</b>"
+DM_CARGO_LINE = "📦 المخزن: <b>{load}</b> / {cap}"
 DM_HOME_TIP = ("💡 <i>اشتري الموارد بالبعد اللي ينتجها (رخيصة)، سافر، وبيعها بالبعد اللي يطلبها (غالية). "
                "انتبه من قراصنة الأبعاد 🏴‍☠️</i>")
 DM_BTN_MARKET = "🏪 سوق البعد"
@@ -2359,19 +2359,19 @@ DM_UPGRADE_MAX = f"{BULLET} مخزنك بأعلى سعة (<b>{{cap}}</b>) 📦"
 DM_DIM_BAD = f"{BULLET} ما لگيت هالبعد 🌸 الأبعاد: {{names}}"
 DM_DEPARTED = (title("انْـطِـلَاق", "🚀") + f"\n{BULLET} {{who}} سافر لـ <b>{{dim}}</b>\n"
                f"{BULLET} الرحلة: <b>{{minutes}}</b> دقيقة ⋅ الرسوم: <b>{{fee}}</b> 🌸\n{BULLET} أخبرك من توصل 🌌")
-DM_BOUGHT = f"🛒 اشتريت <b>{{qty}}</b> × {{res}} بـ <b>{{total}}</b> 🌸 ⋅ الكاش: {{cash}}"
-DM_SOLD = f"💸 بعت <b>{{qty}}</b> × {{res}} بـ <b>{{total}}</b> 🌸 ⋅ {{icon}} الربح: <b>{{profit}}</b> ⋅ الكاش: {{cash}}"
+DM_BOUGHT = "🛒 اشتريت <b>{qty}</b> × {res} بـ <b>{total}</b> 🌸 ⋅ الكاش: {cash}"
+DM_SOLD = "💸 بعت <b>{qty}</b> × {res} بـ <b>{total}</b> 🌸 ⋅ {icon} الربح: <b>{profit}</b> ⋅ الكاش: {cash}"
 DM_ERR_TRAVELLING = f"{BULLET} انت بالطريق 🚀 توصل بعد <b>{{left}}</b>"
 DM_ERR_FUNDS = f"{BULLET} الكاش ما يكفي 🌸 عندك <b>{{have}}</b>"
 DM_ERR_NOT_HERE = f"{BULLET} {{res}} ما ينباع بـ {{dim}} 🌸 شوف <code>وصف</code> المورد حتى تعرف وين ينباع"
 DM_ERR_CAP = f"{BULLET} مخزنك ما يكفي 📦 المكان الفارغ: <b>{{free}}</b> ⋅ <code>توسيع المخزن</code>"
 DM_ERR_NONE = f"{BULLET} ما عندك عدد كافي من {{res}} 🌸 (عندك {{have}})"
 DM_ERR_HERE = f"{BULLET} انت أصلاً بـ {{dim}} 😄"
-DM_EV_CALM = f"🌌 وصلت <b>{{dim}}</b> بسلام ✨"
-DM_EV_STORM = f"🌪 عاصفة أبعاد أخّرت الرحلة شوية، بس وصلت <b>{{dim}}</b> سالم"
-DM_EV_PIRATES = f"🏴‍☠️ <b>قراصنة الأبعاد</b> هاجموك بالطريق لـ {{dim}} وأخذوا <b>{{pct}}%</b> من حمولتك: {{lost}}"
-DM_EV_TREASURE = f"🎁 لگيت صندوق طايف بين الأبعاد بيه {{res}} × <b>{{qty}}</b>، ووصلت {{dim}}"
-DM_EV_MERCHANT = f"🧙 تاجر غريب بالطريق لـ {{dim}} انطاك <b>{{n}}</b> 🌸 هدية وگال «التجارة أمانة»"
+DM_EV_CALM = "🌌 وصلت <b>{dim}</b> بسلام ✨"
+DM_EV_STORM = "🌪 عاصفة أبعاد أخّرت الرحلة شوية، بس وصلت <b>{dim}</b> سالم"
+DM_EV_PIRATES = "🏴‍☠️ <b>قراصنة الأبعاد</b> هاجموك بالطريق لـ {dim} وأخذوا <b>{pct}%</b> من حمولتك: {lost}"
+DM_EV_TREASURE = "🎁 لگيت صندوق طايف بين الأبعاد بيه {res} × <b>{qty}</b>، ووصلت {dim}"
+DM_EV_MERCHANT = "🧙 تاجر غريب بالطريق لـ {dim} انطاك <b>{n}</b> 🌸 هدية وگال «التجارة أمانة»"
 
 # ── المقايضة 🤝 ────────────────────────────────────
 TR_HEAD = title("عَـرْض مُـقَـايَـضَـة", "🤝")
@@ -2434,8 +2434,8 @@ STK_BTN_SELL = "🔴 بيع {n}"
 STK_BTN_SELL_ALL = "🔴 بيع الكل"
 STK_BTN_BOARD = "📈 البورصة"
 STK_BAD = f"{BULLET} ما لگيت هالشركة 🌸 الرموز: {{names}}"
-STK_BOUGHT = f"🟢 اشتريت <b>{{qty}}</b> سهم من {{name}} بـ <b>{{total}}</b> 🌸 (ويه العمولة)"
-STK_SOLD = f"🔴 بعت <b>{{qty}}</b> سهم من {{name}} بـ <b>{{total}}</b> 🌸 ⋅ {{icon}} الربح: <b>{{pl}}</b>"
+STK_BOUGHT = "🟢 اشتريت <b>{qty}</b> سهم من {name} بـ <b>{total}</b> 🌸 (ويه العمولة)"
+STK_SOLD = "🔴 بعت <b>{qty}</b> سهم من {name} بـ <b>{total}</b> 🌸 ⋅ {icon} الربح: <b>{pl}</b>"
 STK_QTY_BAD = f"{BULLET} العدد لازم من 1 لحد {{n}} سهم 🌸"
 STK_NO_FUNDS = f"{BULLET} الكاش ما يكفي 🌸 تحتاج <b>{{need}}</b> وعندك <b>{{have}}</b>"
 STK_NOT_OWNED = f"{BULLET} ما عندك عدد كافي من أسهم {{name}} 🌸 (عندك {{have}})"
@@ -2518,3 +2518,29 @@ EXPLAIN_NEED = f"{BULLET} اكتب اسم الأمر 🌸 مثال: <code>شرح
 def rank_text(rank) -> str:
     from zhoo.core.ranks import rank_label
     return rank_label(rank)
+
+# ── التسلية والتثبيت ────────────────────────────────
+HONESTY_TITLE = title("صَـرَاحَـة", "💬")
+HONESTY_HINT = "<i>جاوب بصراحة، وخلي الكل يعرفك أكثر 🌸</i>"
+WISDOM_TITLE = title("حِـكْـمَـة", "📜")
+WOULD_TEXT = (
+    title("لَـو خَـيَّـرُوك", "🤔") + "\n"
+    f"{LINE}\n"
+    "1️⃣ <b>{a}</b>\n"
+    "<code>{bar1}</code> {p1}% ⋅ {n1}\n\n"
+    "2️⃣ <b>{b}</b>\n"
+    "<code>{bar2}</code> {p2}% ⋅ {n2}\n"
+    f"{LINE}\n"
+    "🗳 صوّتوا من الأزرار ⋅ الأصوات: <b>{total}</b>"
+)
+WOULD_VOTED = "صوّتت للخيار {n} ✅"
+WOULD_SAME = "انت أصلاً مختار هذا 🌸"
+WOULD_EXPIRED = "هذا السؤال قديم، اكتب «لو خيروك» لسؤال جديد 🌸"
+STAR_TODAY = title("نُـجُـوم الـيَـوْم", "🌟") + f"\n{LINE}\n{{lines}}\n{LINE}\n<i>سولفوا وتفاعلوا حتى تصيرون نجوم باچر ✨</i>"
+STAR_NONE = f"{BULLET} بعد ماكو تفاعل اليوم 🌸 سولفوا وأول واحد يصير نجم اليوم ✨"
+PIN_NEED_REPLY = f"{BULLET} اكتب <code>تثبيت</code> بالرد على الرسالة اللي تريد تثبتها 📌"
+PIN_NEED_RIGHTS = f"{BULLET} ما عندي صلاحية «تثبيت الرسائل» 🌸 انطوني ياها وجربوا مرة ثانية"
+PIN_FAILED = f"{BULLET} ما گدرت 🌸 تأكد من صلاحياتي وإن الرسالة موجودة"
+PINNED = f"{BULLET} تم التثبيت 📌 بواسطة {{actor}}"
+UNPINNED = f"{BULLET} انشال التثبيت ✨ بواسطة {{actor}}"
+UNPINNED_ALL = f"{BULLET} انشالت كل التثبيتات 🧹 بواسطة {{actor}}"

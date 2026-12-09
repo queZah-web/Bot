@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 
 _TASHKEEL = re.compile(r"[ؐ-ًؚ-ٰٟۖ-ۭ]")
-_INVISIBLE = re.compile(r"[​-‏‪-‮⁦-⁩﻿]")
+_INVISIBLE = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]")
 _TATWEEL = "ـ"
 _SPACES = re.compile(r"\s+")
 

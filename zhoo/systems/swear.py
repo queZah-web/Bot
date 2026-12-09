@@ -17,7 +17,7 @@ import logging
 import time
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Message, Update
-from telegram.error import BadRequest, Forbidden, TelegramError
+from telegram.error import TelegramError
 from telegram.ext import ContextTypes
 
 from zhoo.core import moderation as mod
@@ -28,7 +28,7 @@ from zhoo.core.durations import format_duration
 from zhoo.core.fmt import esc, mention
 from zhoo.core.normalize import normalize
 from zhoo.core.ranks import RANK_NAMES, Rank
-from zhoo.core.swear import (LEVELS, LIGHT, MEDIUM, SEVERE, Hit, Lexicon, category, detector, glue,
+from zhoo.core.swear import (LEVELS, MEDIUM, Hit, Lexicon, category, detector, glue,
                               normalize_phrase, views)
 from zhoo.core.targets import TargetError, resolve_target
 from zhoo.repositories.swear_words import GLOBAL

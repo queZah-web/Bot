@@ -46,7 +46,7 @@ async def cmd_help(cx: CommandContext) -> None:
                    reply_markup=help_main_keyboard(cx.user.id, cx.rank, private=cx.is_private))
 
 
-@registry.command("id", ("ايدي", "ا", "id", "معلوماتي"), section=S, usage="اختياري: بالرد",
+@registry.command("id", ("ايدي", "ا", "id", "معلوماتي", "معلومات العضو", "معلوماته"), section=S, usage="اختياري: بالرد",
                   description="يعرض الايدي والمعلومات مع صورة الحساب", order=1, args="target")
 async def cmd_id(cx: CommandContext) -> None:
     try:
@@ -181,7 +181,7 @@ async def cmd_activity(cx: CommandContext) -> None:
                                      count=count, level=activity_level(count)))
 
 
-@registry.command("top_active", ("المتفاعلين", "الاكثر تفاعل", "توب", "التوب"), section=S,
+@registry.command("top_active", ("المتفاعلين", "الاكثر تفاعل", "توب", "التوب", "المتصدرين"), section=S,
                   description="أكثر 10 أعضاء تفاعلاً، برسائلهم ونسبتهم، وترتيبك انت", order=5)
 async def cmd_top_active(cx: CommandContext) -> None:
     svc = cx.services

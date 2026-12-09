@@ -421,9 +421,10 @@ async def _travel_text(context, svc: Services, chat_id: int, uid: int, name: str
 
 async def _arrival_job(context) -> None:
     chat_id, uid, name = context.job.data
+    from zhoo.systems import botstate
     svc = get_services(context)
     _, note = await settle(svc, chat_id, uid)
-    if note:
+    if note and not await botstate.is_quiet(svc, chat_id):
         try:
             await context.bot.send_message(chat_id, f"{mention(uid, name)}\n{note}", disable_notification=True)
         except TelegramError:
