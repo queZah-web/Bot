@@ -100,6 +100,8 @@ LOCKS: tuple[Lock, ...] = (
     Lock("persian", "الإيرانية", "🇮🇷", ("الايرانيه", "الفارسيه", "الفارسي"), "lock_persian", "content"),
     Lock("porn", "الإباحي", "🔞", ("الاباحي", "الاباحيه"), "lock_porn", "content"),
     Lock("userbot", "جمثون", "🤖", ("اليوزربوت", "السورسات", "الجمثون"), "lock_userbot", "content"),
+    Lock("ads", "الإعلانات", "📢", ("الاعلانات", "الاعلان", "السبام", "الدعايات"), "lock_ads", "content",
+         in_all=False),
     # ── السلوك
     Lock("edit", "التعديل", "✏️", ("تعديل الرسائل",), "lock_edit", "behavior", in_all=False),
     Lock("edit_media", "تعديل الميديا", "🖌", ("تعديل الوسائط",), "lock_edit_media", "behavior"),
@@ -205,6 +207,8 @@ async def _violations(svc: Services, msg: Message, chat) -> list[str]:
         found.append("persian")
     if guards.is_userbot_command(msg.text):
         found.append("userbot")
+    if guards.is_ad(msg):
+        found.append("ads")
     if await is_locked(svc, chat.id, "links"):
         from zhoo.systems.protect import whitelist
         if guards.forbidden_links(msg, await whitelist(svc, chat.id), chat.username):

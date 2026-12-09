@@ -197,3 +197,32 @@ class StrikeTracker(_Bounded):
 
     def reset(self, key: tuple[int, int]) -> None:
         self._hits.pop(key, None)
+
+
+# ── الإعلانات والسبام ───────────────────────────────
+# عبارات إعلانية واضحة (لوحدها تكفي)، وعبارات ضعيفة تحتاج رقم تلفون أو رابط وياها
+_ADS_STRONG = (
+    "ربح يومي", "ارباح يوميه", "أرباح يومية", "استثمار مضمون", "ربح مضمون", "ارباح مضمونه", "تداول مضمون",
+    "زيادة متابعين", "زياده متابعين", "متابعين حقيقيين", "رشق متابعين", "بيع حسابات", "شحن شدات", "شدات ببجي",
+    "اربح من البيت", "اربح من الانترنت", "دخل يومي", "سحب فوري", "ضاعف فلوسك", "ضاعف رأس مالك",
+)
+_ADS_WEAK = ("للتواصل خاص", "تواصل خاص", "راسلني خاص", "للحجز", "للطلب", "متوفر لدينا", "اسعار مناسبه",
+             "خصم خاص", "عرض خاص", "للاستفسار")
+_PHONE = re.compile(r"(?:\+?964|00964|\b07)[\d\s-]{8,}")
+_ADS_NORM: tuple[tuple[str, ...], tuple[str, ...]] | None = None
+
+
+def is_ad(msg: Message) -> bool:
+    global _ADS_NORM
+    from zhoo.core.normalize import normalize
+    text = msg.text or msg.caption or ""
+    if len(text) < 12:
+        return False
+    if _ADS_NORM is None:
+        _ADS_NORM = (tuple(normalize(x) for x in _ADS_STRONG), tuple(normalize(x) for x in _ADS_WEAK))
+    norm = normalize(text)
+    if any(p in norm for p in _ADS_NORM[0]):
+        return True
+    if any(p in norm for p in _ADS_NORM[1]):
+        return bool(_PHONE.search(text) or extract_links(msg) or "wa.me" in text.lower())
+    return False
