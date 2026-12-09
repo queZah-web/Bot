@@ -56,7 +56,8 @@ DEFAULTS: dict[str, str] = {
     "warn_expiry_days": "0",
     "log_channel": "",
     "birthdays_on": "1",
-    "lock_ads": "0",
+    "lock_ads": "0", "lock_numbers": "0", "lock_foreign": "0", "lock_emoji": "0", "lock_spoiler": "0",
+    "lock_channels": "0", "lock_dice": "0", "lock_stories": "0", "lock_names": "0",
 }
 
 

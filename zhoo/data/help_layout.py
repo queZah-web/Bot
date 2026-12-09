@@ -33,6 +33,7 @@ LAYOUT: dict[str, list[tuple[str, list[str]]]] = {
         ("التنظيف", ["bots_list", "kick_bots", "kick_deleted"]),
     ],
     "protect": [
+        ("الدرع", ["shield_on", "shield_off"]),
         ("الحماية", ["guard_panel", "guard_level", "guard_log"]),
         ("الروابط", ["allow_link", "deny_link", "list_links"]),
         ("الاشتراك الإجباري", ["fsub_add", "fsub_remove", "fsub_list", "fsub_clear"]),
@@ -47,7 +48,7 @@ LAYOUT: dict[str, list[tuple[str, list[str]]]] = {
         ("قاموس السب", ["swear_add", "swear_remove", "swear_allow", "swear_unallow", "swear_words"]),
     ],
     "group": [
-        ("الإعدادات", ["settings", "quick_setup", "features_panel", "feature_on", "feature_off"]),
+        ("الإعدادات", ["status_panel", "settings", "quick_setup", "features_panel", "feature_on", "feature_off"]),
         ("المجموعة", ["group_info", "stats", "creator", "group_report", "export_members"]),
         ("القوانين والرابط", ["rules", "rules_set", "rules_del", "link", "link_set", "link_del", "link_create"]),
         ("تعديل المجموعة", ["chat_title", "chat_photo", "chat_bio"]),
@@ -137,9 +138,9 @@ HIGHLIGHTS: dict[str, list[str]] = {
     "general": ["id", "my_rank", "activity", "top_active", "about"],
     "ranks": ["promote_vip", "promote_admin", "promote_manager", "demote", "staff"],
     "punish": ["ban", "kick", "mute", "restrict", "warn", "purge"],
-    "protect": ["guard_panel", "raid_on", "night_on", "fed_create", "fsub_add"],
+    "protect": ["shield_on", "guard_panel", "raid_on", "night_on", "fed_create"],
     "locks": ["lock_one", "unlock_one", "lock_media", "swear_lock", "locks_panel"],
-    "group": ["settings", "rules", "link", "pin", "group_info", "stats"],
+    "group": ["status_panel", "settings", "rules", "link", "pin", "stats"],
     "welcome": ["welcome_set", "goodbye_set"],
     "replies": ["reply_add", "reply_add_special", "alias_add", "noreply_on"],
     "ai": ["ai_ask", "ai_summary"],

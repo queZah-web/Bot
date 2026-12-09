@@ -68,6 +68,10 @@ async def on_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None
             if await cleanup.check(context, svc, msg, chat, user):    # قائمة المنع
                 return
             await suspect.check(context, svc, msg, chat, user)         # مميز مشكوك فيه: صوره تنمسح بعد شوية
+    elif in_group and msg.sender_chat is not None and msg.sender_chat.id != chat.id and not msg.is_automatic_forward:
+        # عضو يكتب باسم قناة: «قفل القنوات» (وأقفال المحتوى) تشمله، لأن الرتب والعقوبات ما توصله
+        if await locks.check(context, svc, msg, chat, user):
+            return
 
     # ٢) التحليل
     text = msg.text

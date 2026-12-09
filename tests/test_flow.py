@@ -33,6 +33,22 @@ class FakeBot:
                 False, False, False),
         }
 
+    def __getattr__(self, name):
+        """أي دالة من API تيليجرام ما معرفة هنا: ترجع رسالة وهمية (حتى الاختبار يوصل للمشاكل الحقيقية)."""
+        api = ("send_", "pin_", "unpin_", "set_", "get_", "edit_", "delete_", "promote_", "restrict_",
+               "approve_", "decline_", "leave_", "export_", "create_", "copy_", "forward_")
+        if not name.startswith(api):
+            raise AttributeError(name)
+
+        async def _api(*args, **kw):
+            self.calls.append((name,) + tuple(args[:2]))
+
+            async def _reply(*a, **k):
+                return SimpleNamespace(message_id=2)
+            return SimpleNamespace(message_id=1, dice=SimpleNamespace(value=1), photo=None, chat=None,
+                                   reply_text=_reply)
+        return _api
+
     async def send_message(self, chat_id, text, **kw):
         self.sent.append(text)
         self.dm.append((chat_id, text))
@@ -117,7 +133,8 @@ class FakeBot:
         return True
 
     async def get_chat(self, chat_id, **kw):
-        return SimpleNamespace(permissions=ChatPermissions.all_permissions())
+        return SimpleNamespace(permissions=ChatPermissions.all_permissions(), id=chat_id, type=Chat.SUPERGROUP,
+                               username=None, title="g")
 
 
 @pytest.fixture

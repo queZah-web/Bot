@@ -39,7 +39,8 @@ EDIT_RANK = Rank.ADMIN
 EXEMPT_RANK = Rank.ADMIN   # الافتراضي: المشرفين بس يتجاوزون القفل
 # أقفال «شكلية» يتجاوزها المميز فما فوق (الملفات والصوتيات والروابط... لا)
 VIP_EXEMPT = frozenset({"photos", "videos", "gifs", "stickers", "animated_stickers", "premium_stickers",
-                        "premium_emoji", "text", "long", "edit", "edit_media", "reactions"})
+                        "premium_emoji", "text", "long", "edit", "edit_media", "reactions", "emoji", "dice",
+                        "stories", "spoiler"})
 MODES_ALL = ("delete", "warn", "mute", "restrict", "kick")
 # «منع تيليجرام»: زر الإرفاق نفسه ينطفي عند الأعضاء ويطلعلهم «لا يُسمح بإرسال …»
 NATIVE_PERMS: dict[str, tuple[str, ...]] = {
@@ -102,10 +103,24 @@ LOCKS: tuple[Lock, ...] = (
     Lock("userbot", "جمثون", "🤖", ("اليوزربوت", "السورسات", "الجمثون"), "lock_userbot", "content"),
     Lock("ads", "الإعلانات", "📢", ("الاعلانات", "الاعلان", "السبام", "الدعايات"), "lock_ads", "content",
          in_all=False),
+    Lock("numbers", "الأرقام", "📞", ("الارقام", "ارقام الهواتف", "أرقام الهواتف", "الرقم"), "lock_numbers",
+         "content", in_all=False),
+    Lock("foreign", "اللغات الغريبة", "🈲", ("اللغات الغريبه", "الحروف الغريبة", "الروسي", "الصيني"),
+         "lock_foreign", "content"),
+    Lock("emoji", "الإيموجي الكثير", "😵", ("الايموجي الكثير", "سبام الايموجي", "الايموجيات", "الايموجي"),
+         "lock_emoji", "content", in_all=False),
+    Lock("spoiler", "المخفي", "🫥", ("المحتوى المخفي", "الحرق", "السبويلر"), "lock_spoiler", "content",
+         in_all=False),
     # ── السلوك
     Lock("edit", "التعديل", "✏️", ("تعديل الرسائل",), "lock_edit", "behavior", in_all=False),
     Lock("edit_media", "تعديل الميديا", "🖌", ("تعديل الوسائط",), "lock_edit_media", "behavior"),
     Lock("flood", "التكرار", "🌊", ("الاغراق", "الإغراق"), "guard_flood", "behavior", ("delete",), False),
+    Lock("channels", "القنوات", "📣", ("الكتابة بالقنوات", "حسابات القنوات", "القناة"), "lock_channels",
+         "behavior", ("delete",)),
+    Lock("dice", "النرد", "🎲", ("الزار", "الالعاب التفاعلية", "النرد والسهم"), "lock_dice", "media"),
+    Lock("stories", "القصص", "📖", ("الستوري", "الستوريات"), "lock_stories", "media"),
+    Lock("names", "الأسماء المسيئة", "🪪", ("الاسماء المسيئه", "الاسماء", "الأسماء", "الاسماء المسيئة"),
+         "lock_names", "behavior", ("kick",), False),
     Lock("reactions", "الرياكت", "❤️", ("الرياكشن", "التفاعلات", "الريأكت", "الرياكتات"), "lock_reactions",
          "behavior", ("delete",)),
     Lock("service", "الإشعارات", "🔔", ("اشعارات الدخول",), "lock_service", "behavior", ("delete",)),
@@ -209,6 +224,20 @@ async def _violations(svc: Services, msg: Message, chat) -> list[str]:
         found.append("userbot")
     if guards.is_ad(msg):
         found.append("ads")
+    if guards.has_foreign(text):
+        found.append("foreign")
+    if guards.has_phone(text):
+        found.append("numbers")
+    if guards.is_emoji_spam(text):
+        found.append("emoji")
+    if guards.has_spoiler(msg):
+        found.append("spoiler")
+    if msg.sender_chat is not None and msg.sender_chat.id != chat.id and not msg.is_automatic_forward:
+        found.append("channels")     # عضو يكتب باسم قناة (يتهرب من الرتب والعقوبات)
+    if msg.dice is not None or msg.game is not None:
+        found.append("dice")
+    if getattr(msg, "story", None) is not None:
+        found.append("stories")
     if await is_locked(svc, chat.id, "links"):
         from zhoo.systems.protect import whitelist
         if guards.forbidden_links(msg, await whitelist(svc, chat.id), chat.username):

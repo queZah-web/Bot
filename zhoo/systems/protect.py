@@ -202,6 +202,10 @@ async def on_new_members(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         from zhoo.systems import guardian, locks
         if await guardian.on_join(context, svc, chat, member, not self_joined and adder_rank >= Rank.ADMIN):
             continue   # صد الهجوم
+        if not member.is_bot and adder_rank < Rank.ADMIN and await locks.is_locked(svc, chat.id, "names") \
+                and guards.bad_name(member.full_name):
+            await _kick_join(context, svc, chat.id, member, T.NAME_KICKED)       # اسم مسيء أو إعلان
+            continue
         if not member.is_bot and adder_rank < Rank.ADMIN and await locks.is_locked(svc, chat.id, "join"):
             await _kick_join(context, svc, chat.id, member)
             continue
@@ -240,7 +244,7 @@ async def _kick_bot(context, svc: Services, chat_id: int, bot_user: User, adder:
     await send_notice(context, chat_id, T.GUARD_BOT_KICKED.format(bot=mention(bot_user.id, bot_user.full_name)))
 
 
-async def _kick_join(context, svc: Services, chat_id: int, member: User) -> None:
+async def _kick_join(context, svc: Services, chat_id: int, member: User, notice: str | None = None) -> None:
     rights = await svc.perms.bot_rights(context.bot, chat_id)
     if rights is None or not rights.can_restrict_members:
         return
@@ -250,7 +254,7 @@ async def _kick_join(context, svc: Services, chat_id: int, member: User) -> None
         log.info("ما گدرت أطرد الداخل: %s", e)
         return
     await svc.audit.log("guard_join", chat_id=chat_id, actor_id=context.bot.id, target_id=member.id)
-    await send_notice(context, chat_id, T.JOIN_KICKED.format(mention=mention(member.id, member.full_name)))
+    await send_notice(context, chat_id, (notice or T.JOIN_KICKED).format(mention=mention(member.id, member.full_name)))
 
 
 async def _kick_adder(context, svc: Services, chat_id: int, adder: User) -> None:

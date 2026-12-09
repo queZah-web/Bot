@@ -226,3 +226,57 @@ def is_ad(msg: Message) -> bool:
     if any(p in norm for p in _ADS_NORM[1]):
         return bool(_PHONE.search(text) or extract_links(msg) or "wa.me" in text.lower())
     return False
+
+
+# ── أقفال الحماية الإضافية ──────────────────────────
+_EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u200D]")
+_FOREIGN = re.compile("[\u0400-\u04FF\u4E00-\u9FFF\u3040-\u30FF\uAC00-\uD7AF\u0900-\u097F\u0E00-\u0E7F]")
+_ANY_PHONE = re.compile(r"(?:(?<![\w+])(?:\+|00)\d[\d\s-]{8,15}\d|(?<!\d)07\d{2}[\s-]?\d{3}[\s-]?\d{4}(?!\d))")
+
+
+def is_emoji_spam(text: str | None, limit: int = 15) -> bool:
+    """رسالة بيها إيموجيات هواية (لحالها أو تغطي على الكلام)."""
+    if not text:
+        return False
+    n = len(_EMOJI.findall(text))
+    letters = sum(1 for ch in text if ch.isalpha())
+    return n >= limit or (n >= 8 and letters < 3)
+
+
+def has_foreign(text: str | None, min_chars: int = 3) -> bool:
+    """حروف روسية أو صينية أو يابانية أو كورية أو هندية أو تايلندية (سبام البوتات الأجنبية)."""
+    return bool(text) and len(_FOREIGN.findall(text)) >= min_chars
+
+
+def has_phone(text: str | None) -> bool:
+    if not text:
+        return False
+    for m in _ANY_PHONE.finditer(text):
+        if sum(ch.isdigit() for ch in m.group()) >= 10:
+            return True
+    return False
+
+
+def has_spoiler(msg: Message) -> bool:
+    if getattr(msg, "has_media_spoiler", False):
+        return True
+    return any(e.type == "spoiler" for e in tuple(msg.entities or ()) + tuple(msg.caption_entities or ()))
+
+
+def bad_name(full_name: str | None) -> bool:
+    """اسم بيه سب، أو رابط، أو إعلان، أو يوزر قناة (حسابات السبام)."""
+    from zhoo.core.swear import detector
+    name = full_name or ""
+    if not name.strip():
+        return False
+    low = name.lower()
+    if "t.me/" in low or "http" in low or "www." in low or re.search(r"@\w{4,}", name):
+        return True
+    if detector.find(name):
+        return True
+    from zhoo.core.normalize import normalize
+    norm = normalize(name)
+    global _ADS_NORM
+    if _ADS_NORM is None:
+        _ADS_NORM = (tuple(normalize(x) for x in _ADS_STRONG), tuple(normalize(x) for x in _ADS_WEAK))
+    return any(p in norm for p in _ADS_NORM[0])
