@@ -931,7 +931,7 @@ TX_KINDS = {
     "asset_sell": "💸 بيع للسوق", "passive": "💰 أرباح يومية",
     "dim_buy": "🌀 شراء مورد", "dim_sell": "🌀 بيع مورد", "dim_travel": "🚀 رسوم سفر", "dim_upgrade": "📦 توسيع المخزن",
     "dim_event": "🎁 حدث بالطريق", "stock_buy": "📈 شراء أسهم", "stock_sell": "📉 بيع أسهم",
-    "auction_fee": "🏛 عمولة مزاد", "barter_in": "🤝 مقايضة (وارد)", "barter_out": "🤝 مقايضة (صادر)",
+    "auction_fee": "🏛 عمولة مزاد", "dice": "🎲 ضربة حلوة", "birthday": "🎂 هدية عيد ميلاد", "barter_in": "🤝 مقايضة (وارد)", "barter_out": "🤝 مقايضة (صادر)",
     "rob_in": "🥷 زرف ناجح", "rob_out": "🥷 انزرف منه", "rob_fine": "🚓 غرامة زرف", "rob_comp": "🚓 تعويض زرف",
 }
 RICH_HEADER = title("الأَغْـنَـى", "💰")
@@ -2544,3 +2544,86 @@ PIN_FAILED = f"{BULLET} ما گدرت 🌸 تأكد من صلاحياتي وإن
 PINNED = f"{BULLET} تم التثبيت 📌 بواسطة {{actor}}"
 UNPINNED = f"{BULLET} انشال التثبيت ✨ بواسطة {{actor}}"
 UNPINNED_ALL = f"{BULLET} انشالت كل التثبيتات 🧹 بواسطة {{actor}}"
+
+# ── الزخرفة ──────────────────────────────────────────
+DECO_TITLE = title("زَخْـرَفَـة", "✨")
+DECO_HINT = "<i>اضغط على الشكل اللي يعجبك وينسخ لحاله 🌸</i>"
+DECO_NEED = f"{BULLET} اكتب الاسم ويه الأمر 🌸 مثال: <code>زخرفة زهو</code> أو <code>زخرفة Zhoo</code>"
+DECO_BAD = f"{BULLET} ما أزخرف هيج كلام 🌸"
+
+# ── الهمسة 🤫 ───────────────────────────────────────
+WHISPER_HOW = (f"{BULLET} اكتب الهمسة بالرد على الشخص 🌸\n{BULLET} مثال: <code>همسة لا تنسى موعدنا</code>\n"
+               f"{BULLET} <i>لحد {{n}} حرف، وأمسح رسالتك حتى محد يشوف الكلام</i>")
+WHISPER_SELF = f"{BULLET} الهمسة تكون لعضو ثاني 🌸"
+WHISPER_LONG = f"{BULLET} الهمسة طويلة 🌸 أكثر شي {{n}} حرف"
+WHISPER_SENT = "🤫 <b>همسة</b> من {a} إلى {b}\n<i>بس هو يگدر يقراها</i>"
+WHISPER_BTN = "📩 اقرأ الهمسة"
+WHISPER_READ = "✅ <i>انقرت</i>"
+WHISPER_GONE = "هاي الهمسة ما موجودة 🌸"
+WHISPER_NOT_YOURS = "هاي الهمسة مو إلك 🤫"
+
+# ── النرد وأخواته 🎲 ────────────────────────────────
+DICE_RESULT = "{who} ⋅ {text}{extra}"
+DICE_REWARD = " ⋅ <b>+{n}</b> 🌸"
+DICE_SLOW = "على كيفك 🌸 ثواني وترمي مرة ثانية"
+
+# ── القرعة 🎟 ───────────────────────────────────────
+DRAW_NUMBER = title("قُـرْعَـة", "🎟") + f"\n{BULLET} من <b>{{lo}}</b> لـ <b>{{hi}}</b>\n🎯 الرقم الفائز: <b>{{n}}</b>"
+DRAW_PICK = title("قُـرْعَـة", "🎟") + f"\n{BULLET} بين <b>{{n}}</b> خيارات\n🎯 طلع: <b>{{pick}}</b>"
+DRAW_MEMBER = title("الـمَـحْـظُـوظ", "🎯") + f"\n{BULLET} من بين <b>{{n}}</b> عضو متفاعل\n🎉 {{who}}"
+DRAW_EMPTY = f"{BULLET} ماكو أعضاء متفاعلين هالأسبوع حتى أختار 🌸"
+DRAW_HOW = (f"{BULLET} شلون تستخدم القرعة 🌸\n{BULLET} <code>قرعة احمد، علي، سارة</code>\n"
+            f"{BULLET} <code>قرعة 1 100</code>\n{BULLET} <code>قرعة</code> لحالها = عضو عشوائي")
+
+# ── عمري 🎂 ─────────────────────────────────────────
+AGE = (
+    title("عُـمْـرَك", "🎂") + "\n"
+    f"{LINE}\n"
+    f"{BULLET} <b>{{y}}</b> سنة و <b>{{m}}</b> شهر و <b>{{d}}</b> يوم\n"
+    f"{BULLET} عشت <b>{{days}}</b> يوم لحد هسه ✨\n"
+    f"{BULLET} انولدت يوم <b>{{weekday}}</b>\n"
+    f"{BULLET} {{left}}"
+)
+AGE_LEFT = "عيد ميلادك الجاي بعد <b>{n}</b> يوم 🎉"
+AGE_TODAY = "اليوم عيد ميلادك! كل عام وانت بخير 🎂🎉"
+AGE_HOW = f"{BULLET} اكتب تاريخ ميلادك 🌸 مثال: <code>عمري 12-5-2000</code>"
+
+# ── أدوات النص ───────────────────────────────────────
+REVERSE_NEED = f"{BULLET} اكتب الكلام ويه الأمر 🌸 مثال: <code>اقلب زهو حلوة</code>"
+COUNT_NEED = f"{BULLET} اكتب النص ويه الأمر، أو رد على رسالة 🌸"
+COUNT = ("🔢 الرموز: <b>{chars}</b> ⋅ الحروف: <b>{letters}</b>\n"
+         "📝 الكلمات: <b>{words}</b> ⋅ الأسطر: <b>{lines}</b>")
+
+# ── التذكير ⏰ ──────────────────────────────────────
+REMIND_HOW = (f"{BULLET} شلون التذكير 🌸\n{BULLET} <code>ذكرني بعد 10د اشرب ماي</code>\n"
+              f"{BULLET} <code>ذكرني 2س عندي اجتماع</code>\n{BULLET} الوحدات: د دقيقة ⋅ س ساعة ⋅ ي يوم ⋅ ا أسبوع")
+REMIND_RANGE = f"{BULLET} مدة التذكير من دقيقة لحد 30 يوم 🌸"
+REMIND_BAD_TEXT = f"{BULLET} اكتب كلام تذكير مهذب ولحد {{n}} حرف 🌸"
+REMIND_LIMIT = f"{BULLET} عندك {{n}} تذكيرات شغّالة 🌸 خلي يوصل واحد أو اكتب <code>الغاء تذكيراتي</code>"
+REMIND_SET = "⏰ تمام، راح أذكرك بعد <b>{after}</b>:\n<i>{text}</i>"
+REMIND_FIRE = "⏰ <b>تذكير</b> {who}\n{text}"
+REMIND_NONE = f"{BULLET} ما عندك تذكيرات 🌸"
+REMIND_LIST = title("تَـذْكِـيـرَاتِـك", "⏰")
+REMIND_CLEARED = f"{BULLET} انلغت <b>{{n}}</b> تذكيرات ✨"
+
+# ── أعياد الميلاد 🎂 ────────────────────────────────
+BDAY_HOW = f"{BULLET} اكتب يوم وشهر ميلادك 🌸 مثال: <code>عيد ميلادي 12-5</code> (السنة اختيارية)"
+BDAY_SAVED = f"🎂 انحفظ عيد ميلادك: <b>{{d}} {{m}}</b>\n{BULLET} {{left}}"
+BDAY_SHOW = "🎂 عيد ميلادك: <b>{d} {m}</b> ⋅ باقي <b>{left}</b> يوم"
+BDAY_LEFT = "باقي <b>{n}</b> يوم، وراح أهنيك بيومه 🎉"
+BDAY_TODAY = "اليوم عيد ميلادك! كل عام وانت بخير 🎉"
+BDAY_TODAY_SHORT = "<b>اليوم!</b> 🎉"
+BDAY_IN = "بعد {n} يوم"
+BDAY_NEED_REPLY = f"{BULLET} اكتبها بالرد على الشخص 🌸"
+BDAY_THEIR = f"🎂 عيد ميلاد {{who}}: <b>{{d}} {{m}}</b>\n{BULLET} {{left}}"
+BDAY_THEIR_NONE = f"{BULLET} {{who}} بعده ما حفظ عيد ميلاده 🌸"
+BDAY_LIST_TITLE = title("أَعْـيَـاد الـمِـيـلَاد الـجَـايَـة", "🎉")
+BDAY_LIST_EMPTY = f"{BULLET} ماكو أعياد ميلاد خلال 30 يوم 🌸 احفظ عيد ميلادك بـ <code>عيد ميلادي 12-5</code>"
+BDAY_GREETING = (
+    title("عِـيـد مِـيـلَاد سَـعِـيـد", "🎂") + "\n"
+    f"{LINE}\n"
+    "{who} 🎉\n"
+    "كل عام وانت بخير، وعسى أيامك كلها فرح ونجاح 🤍\n"
+    "{gift}"
+)
+BDAY_GIFT = "🎁 هدية مني: <b>+{n}</b> 🌸"

@@ -156,6 +156,7 @@ async def cmd_mention_all(cx: CommandContext) -> None:
     if cx.chat.id in svc.mention_tasks:
         await cx.reply(T.MENTION_RUNNING)
         return
+    await svc.tracker.flush()                  # حتى اللي كتبوا هسه ينحسبون
     ids = [i for i in await svc.members.recent_active(cx.chat.id) if i != cx.bot.id]
     if not ids:
         await cx.reply(T.MENTION_EMPTY)

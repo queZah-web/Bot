@@ -23,7 +23,7 @@ from zhoo.handlers import callbacks, errors, membership, router, start
 # استيراد الأنظمة يسجل أوامرها بالسجل المركزي
 from zhoo.systems import (aliases, backup, channels, chatinfo, cleanup, inspect, media, quicksetup, suspect, watchdog, botstate, general, group, locks, owner, protect, punish, punish_lists, guardian, logchannel,  # noqa: F401
                           ranks, reports, features, extras, youtube, ai,
-                          bank, economy, feedback, game_pics, games, market, space, dims, trade, stocks, auction, fun, levels, replies, social, swear)
+                          bank, economy, feedback, game_pics, games, market, space, dims, trade, stocks, auction, fun, tools, moments, levels, replies, social, swear)
 
 log = logging.getLogger(__name__)
 
@@ -61,6 +61,9 @@ async def _post_init(app: Application) -> None:
         app.job_queue.run_daily(reports.weekly_job, time=dtime(9, 13), days=(0,), name="weekly_report")
         app.job_queue.run_repeating(extras.azkar_job, interval=3 * 3600, first=600, name="azkar")
         app.job_queue.run_repeating(guardian.night_job, interval=60, first=30, name="night_mode")
+        # تهاني أعياد الميلاد كل يوم 07:07 بتوقيت بغداد، وإرجاع التذكيرات اللي ما وصلت
+        app.job_queue.run_daily(moments.birthday_job, time=dtime(4, 7), name="birthdays")
+        await moments.restore_reminders(app)
     # قناة السجل: كل عملية مهمة تنرسل لقناة الإدارة
     svc.audit.listeners.append(lambda *a: logchannel.on_audit(app.bot, svc, *a))
     await _notify_started(app, svc)

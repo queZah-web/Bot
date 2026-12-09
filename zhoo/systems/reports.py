@@ -45,6 +45,7 @@ async def global_report(svc: Services, days: int = DAYS) -> str:
 
 
 async def group_report(svc: Services, bot, chat, days: int = DAYS) -> str:
+    await svc.tracker.flush()                  # آخر الرسائل تنحسب بالتقرير
     since = now() - days * 86400
     db, cid = svc.db, chat.id
     try:

@@ -129,6 +129,9 @@ async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
         elif kind == "sk" and len(parts) == 4:
             from zhoo.systems import stocks
             await stocks.on_button(q, msg, svc, parts[1], parts[2], parts[3])
+        elif kind == "ws" and len(parts) == 2:
+            from zhoo.systems import tools
+            await tools.on_whisper_button(q, msg, svc, parts[1])
         elif kind == "wy" and len(parts) == 3:
             from zhoo.systems import fun
             await fun.on_would_button(q, msg, parts[1], parts[2])

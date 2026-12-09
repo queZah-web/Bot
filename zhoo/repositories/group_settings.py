@@ -55,6 +55,7 @@ DEFAULTS: dict[str, str] = {
     "night_on": "0", "night_from": "2", "night_to": "8", "night_active": "0",
     "warn_expiry_days": "0",
     "log_channel": "",
+    "birthdays_on": "1",
 }
 
 
