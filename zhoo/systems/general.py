@@ -42,7 +42,7 @@ async def optional_target(cx: CommandContext) -> Target | None:
 @registry.command("help", ("الاوامر", "الأوامر", "اوامر", "مساعده", "مساعدة"), section=S,
                   description="يفتح قائمة الأوامر بالأزرار", where="any", order=0)
 async def cmd_help(cx: CommandContext) -> None:
-    await cx.reply(help_main_text(cx.rank),
+    await cx.reply(help_main_text(cx.rank, cx.is_private),
                    reply_markup=help_main_keyboard(cx.user.id, cx.rank, private=cx.is_private))
 
 
@@ -229,3 +229,27 @@ async def cmd_zhoo(cx: CommandContext) -> None:
     if len(_last_zhoo) > 20_000:
         _last_zhoo.clear()
     await cx.reply(reply.replace("{name}", esc(cx.user.first_name[:30])).replace("  ", " "))
+
+
+@registry.command("explain", ("شرح", "شرح امر", "شرح الامر", "شنو يسوي"), section=S, args="text", usage="اسم الأمر",
+                  description="يشرح أي أمر: شنو يسوي، شلون ينكتب، ومنو يگدر يستخدمه 📖", where="any", order=2)
+async def cmd_explain(cx: CommandContext) -> None:
+    from zhoo.core.ranks import RANK_NAMES, Rank
+    from zhoo.keyboards.menus import SECTION_MAP
+    name = cx.raw_args.strip()
+    if not name:
+        await cx.reply(T.EXPLAIN_NEED)
+        return
+    parsed = registry.parse(name, has_reply=True)
+    cmd = parsed.command if parsed is not None else None
+    if cmd is None or (cmd.min_rank >= Rank.DEVELOPER and not cx.services.perms.is_developer(cx.user.id)):
+        await cx.reply(T.EXPLAIN_NONE)
+        return
+    others = [n for n in cmd.names if n != cmd.display_name][:4]
+    sec = SECTION_MAP.get(cmd.section)
+    await cx.reply(T.EXPLAIN.format(
+        head=T.EXPLAIN_HEAD.format(name=esc(cmd.display_name)), desc=esc(cmd.description),
+        usage=T.EXPLAIN_USAGE.format(name=esc(cmd.display_name), usage=esc(cmd.usage)) if cmd.usage else "",
+        rank=T.EXPLAIN_EVERYONE if cmd.min_rank <= Rank.MEMBER else f"{RANK_NAMES[cmd.min_rank]} وفوگ",
+        aliases=T.EXPLAIN_ALIASES.format(names=" | ".join(esc(n) for n in others)) if others else "",
+        section=f"{sec.emoji} {sec.title}" if sec else cmd.section))

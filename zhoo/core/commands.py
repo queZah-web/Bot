@@ -36,7 +36,11 @@ class Command:
 
     @property
     def display_name(self) -> str:
-        return self.names[0]
+        """أحلى كتابة للاسم (ة بدل ه، والهمزات) من بين أسماء الأمر نفسه."""
+        from zhoo.core.normalize import normalize
+        base = normalize(self.names[0])
+        same = [n for n in self.names if normalize(n) == base]
+        return max(same, key=lambda n: sum(n.count(ch) for ch in "ةأإآ"))
 
 
 @dataclass

@@ -40,4 +40,4 @@ async def cmd_help(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         return
     private = chat.type == Chat.PRIVATE
     rank = await svc.perms.rank_of(context.bot, chat.id, user.id, private=private)
-    await msg.reply_text(help_main_text(rank), reply_markup=help_main_keyboard(user.id, rank, private=private))
+    await msg.reply_text(help_main_text(rank, private), reply_markup=help_main_keyboard(user.id, rank, private=private))

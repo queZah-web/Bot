@@ -174,7 +174,7 @@ async def _help(q, msg: Message, svc: Services, context, uid_raw: str, section: 
             await _edit(msg, "✖️", None)
         return
     if section == "main":
-        await _edit(msg, help_main_text(rank), help_main_keyboard(uid, rank, private=private))
+        await _edit(msg, help_main_text(rank, private), help_main_keyboard(uid, rank, private=private))
         return
 
     sec = SECTION_MAP.get(section)
@@ -198,7 +198,7 @@ async def _start(q, msg: Message, svc: Services, context, action: str) -> None:
                     start_keyboard(context.bot.username, svc.perms.is_staff(user.id)))
     elif action == "help":
         rank = await svc.perms.rank_of(context.bot, msg.chat.id, user.id, private=True)
-        await _edit(msg, help_main_text(rank), help_main_keyboard(user.id, rank, private=True))
+        await _edit(msg, help_main_text(rank, True), help_main_keyboard(user.id, rank, private=True))
     elif action == "about":
         await _edit(msg, await about_text(svc), back_to_start_keyboard())
     else:

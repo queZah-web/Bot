@@ -84,7 +84,53 @@ def _command_line(cmd: Command, show_rank: bool) -> str:
     return line
 
 
+def _can(cmd: Command, rank: Rank, private: bool) -> bool:
+    return private or rank >= cmd.min_rank
+
+
+def help_overview(registry: CommandRegistry, rank: Rank, *, private: bool = False) -> str:
+    """القائمة الرئيسية: كل قسم بعنوان 『 』 وأهم أوامره مفصولة بـ |"""
+    from zhoo.data.help_layout import HIGHLIGHTS
+    blocks = []
+    for s in SECTIONS:
+        if rank < s.min_rank and not (private and s.min_rank < Rank.DEVELOPER):
+            continue
+        names = [c.display_name for c in (registry.get(k) for k in HIGHLIGHTS.get(s.key, ()))
+                 if c is not None and _can(c, rank, private)]
+        if names:
+            blocks.append(T.HELP_BLOCK.format(title=f"{s.emoji} {s.title}", cmds=" | ".join(names)))
+    return T.HELP_OVERVIEW.format(rank=T.rank_text(rank), blocks="\n\n".join(blocks))
+
+
 def section_text(section: Section, registry: CommandRegistry, rank: Rank, *, private: bool) -> str:
+    """صفحة القسم: مجموعات 『 』 والأوامر مفصولة بـ | (الشرح بأمر «شرح»)."""
+    from zhoo.data.help_layout import LAYOUT
+    if section.key in LAYOUT and not section.phase:
+        all_cmds = registry.by_section(section.key)
+        placed: set[str] = set()
+        blocks, locked = [], 0
+        for subtitle, keys in LAYOUT[section.key]:
+            cmds = [c for c in (registry.get(k) for k in keys) if c is not None]
+            placed |= {c.key for c in cmds}
+            ok = [c for c in cmds if _can(c, rank, private)]
+            locked += len(cmds) - len(ok)
+            if ok:
+                blocks.append(T.HELP_BLOCK.format(title=subtitle, cmds=" | ".join(c.display_name for c in ok)))
+        rest = [c for c in all_cmds if c.key not in placed]
+        ok = [c for c in rest if _can(c, rank, private)]
+        locked += len(rest) - len(ok)
+        if ok:
+            blocks.append(T.HELP_BLOCK.format(title=T.HELP_OTHER, cmds=" | ".join(c.display_name for c in ok)))
+        body = "\n\n".join(blocks) if blocks else T.NO_COMMANDS_FOR_RANK
+        text = T.HELP_SECTION_HEAD.format(title=section.title, emoji=section.emoji) + "\n\n" + body
+        if locked:
+            text += "\n\n" + T.HELP_LOCKED_HINT.strip().replace(f"{T.LINE}\n", "").format(count=locked)
+        extra = {"punish": T.HELP_DURATION_HINT, "locks": T.HELP_LOCK_MODES_SHORT}.get(section.key, "")
+        return text + extra + T.HELP_FOOTER
+    return _section_text_old(section, registry, rank, private=private)
+
+
+def _section_text_old(section: Section, registry: CommandRegistry, rank: Rank, *, private: bool) -> str:
     header = T.title(section.title, section.emoji) + f"\n{T.LINE}\n"
     if section.phase:
         planned = "\n".join(f"   ▫️ {esc(p)}" for p in section.planned)

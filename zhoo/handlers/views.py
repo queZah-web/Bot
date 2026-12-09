@@ -11,8 +11,10 @@ from zhoo.core.fmt import duration, esc
 from zhoo.core.ranks import Rank, rank_label
 
 
-def help_main_text(rank: Rank) -> str:
-    return T.HELP_MAIN.format(rank=rank_label(rank))
+def help_main_text(rank: Rank, private: bool = False) -> str:
+    from zhoo.core.commands import registry
+    from zhoo.keyboards.menus import help_overview
+    return help_overview(registry, rank, private=private)
 
 
 async def about_text(svc: Services) -> str:

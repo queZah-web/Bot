@@ -22,26 +22,38 @@ def title(text: str, emoji: str = "") -> str:
 
 # ── عام ───────────────────────────────────────────
 START_PRIVATE = (
-    title("هلا بيك {name}", "🤍") + "\n"
-    f"{LINE}\n"
-    f"{BULLET} آني <b>{BOT_NAME} | {BOT_NAME_EN}</b> 🎀\n"
-    f"{BULLET} أساعدكم بإدارة وحماية مجموعاتكم بكل ذوق وأمان 🛡\n"
-    f"{LINE}\n"
-    f"{BULLET} ضيفني لمجموعتك، وارفعني <b>مشرفة</b> بكل الصلاحيات\n"
-    f"{BULLET} وبعدها اكتب <code>الاوامر</code> بالمجموعة 🌸"
+    "✦ <b>ZHOO</b> 🎀\n\n"
+    "هلا بيك {name} 🤍\n"
+    f"آني <b>{BOT_NAME}</b>، بوت حماية وإدارة وتسلية للمجموعات\n\n"
+    "『 الحماية 』\n"
+    "قفل السب | صد الهجوم | الأقفال | التحقق\n\n"
+    "『 الإدارة 』\n"
+    "الرتب | العقوبات | قناة السجل | الوضع الليلي\n\n"
+    "『 التسلية 』\n"
+    "17 لعبة | البنك | البورصة | الكون | الأبعاد\n\n"
+    "━━━━━━━━━━━━━━\n"
+    "1️⃣ ضيفني لمجموعتك من الزر الجوه\n"
+    "2️⃣ ارفعني <b>مشرفة</b> بكل الصلاحيات\n"
+    "3️⃣ اكتب <code>الاعداد السريع</code> ثم <code>الاوامر</code> 🌸\n"
+    "<b>ZHOO BOT</b>"
 )
 
-START_GROUP = f"{BULLET} هلا بيك 🤍 آني زهو، اكتب <code>الاوامر</code> وأطلعلك كلشي مرتب ✨"
+START_GROUP = (
+    "✦ <b>ZHOO</b> 🎀\n"
+    "هلا بيك 🤍 آني زهو\n"
+    "اكتب <code>الاوامر</code> وأطلعلك كلشي مرتب ✨"
+)
 
 ABOUT = (
-    title(f"عن {BOT_NAME}", "🎀") + "\n"
-    f"{LINE}\n"
-    f"{BULLET} الإصدار: <code>{{version}}</code>\n"
-    f"{BULLET} المجموعات: <b>{{groups}}</b>\n"
-    f"{BULLET} المستخدمين: <b>{{users}}</b>\n"
-    f"{BULLET} شغّالة من: <b>{{uptime}}</b>\n"
-    f"{LINE}\n"
-    f"{BULLET} كل عملية إدارية تنحفظ بأمان، والصلاحيات مضبوطة ومرتبة 🔐"
+    "✦ <b>ZHOO</b> 🎀\n\n"
+    "『 عن زهو 』\n"
+    "الإصدار: <code>{version}</code>\n"
+    "المجموعات: <b>{groups}</b> | المستخدمين: <b>{users}</b>\n"
+    "شغّالة من: <b>{uptime}</b>\n\n"
+    "『 الأمان 』\n"
+    "كل عملية إدارية تنحفظ بسجل، والصلاحيات مضبوطة ومرتبة 🔐\n\n"
+    "━━━━━━━━━━━━━━\n"
+    "<b>ZHOO BOT</b>"
 )
 
 ADDED_TO_GROUP = (
@@ -2464,3 +2476,45 @@ AU_NO_BIDS = "🔨 <b>خلص المزاد</b> ومحد زايد 🌸 البضا�
 AU_CANCELLED_SELLER = "⚠️ <b>انلغى المزاد</b>: البائع ما عنده البضاعة هسه"
 AU_CANCELLED = f"{BULLET} انلغى المزاد بواسطة {{who}} 🌸"
 AU_CANCEL_DENIED = f"{BULLET} البائع يلغيه بس إذا محد زايد، والأدمن وفوگ بأي وقت 🌸"
+
+# ── قائمة الأوامر (الشكل الجديد) ─────────────────────
+HELP_RULE = "━━━━━━━━━━━━━━"
+HELP_BLOCK = "『 {title} 』\n{cmds}"
+HELP_OTHER = "أخرى"
+HELP_OVERVIEW = (
+    "✦ <b>ZHOO</b> 🎀\n\n"
+    "أهلاً بك، هذه قائمة أوامر زهو 🌸\n"
+    "رتبتك: {rank}\n\n"
+    "{blocks}\n\n"
+    f"{HELP_RULE}\n"
+    "👇 اضغط القسم حتى تشوف كل أوامره\n"
+    "💡 لشرح أي أمر: <code>شرح حظر</code>\n"
+    "<b>ZHOO BOT</b>"
+)
+HELP_SECTION_HEAD = "✦ <b>أوامر {title}</b> {emoji}"
+HELP_FOOTER = (
+    f"\n\n{HELP_RULE}\n"
+    "💡 لشرح أي أمر: <code>شرح</code> + اسمه\n"
+    "<b>ZHOO BOT</b>"
+)
+HELP_LOCK_MODES_SHORT = "\n\n💡 <i>بعد أي قفل: بالمسح | بالتحذير | بالكتم | بالتقييد | بالطرد | بالمنع</i>"
+EXPLAIN_HEAD = "✦ <b>{name}</b>"
+EXPLAIN = (
+    "{head}\n"
+    f"{LINE}\n"
+    "📖 {desc}\n"
+    "{usage}"
+    "🔐 يحتاج: {rank}\n"
+    "{aliases}"
+    "📂 القسم: {section}"
+)
+EXPLAIN_USAGE = "✍️ الاستخدام: <code>{name}</code> ‹ {usage} ›\n"
+EXPLAIN_ALIASES = "🔁 أسماء ثانية: {names}\n"
+EXPLAIN_EVERYONE = "الكل 👥"
+EXPLAIN_NONE = f"{BULLET} ما لگيت أمر بهذا الاسم 🌸 اكتب <code>الاوامر</code> وشوف القائمة"
+EXPLAIN_NEED = f"{BULLET} اكتب اسم الأمر 🌸 مثال: <code>شرح حظر</code>"
+
+
+def rank_text(rank) -> str:
+    from zhoo.core.ranks import rank_label
+    return rank_label(rank)

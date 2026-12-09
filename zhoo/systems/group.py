@@ -430,7 +430,7 @@ async def _creator(bot, svc: Services, chat_id: int):
     return creator.user, len(admins)
 
 
-@registry.command("group_info", ("المجموعه", "معلومات المجموعه", "معلومات الجروب"), section="group",
+@registry.command("group_info", ("المجموعه", "المجموعة", "معلومات المجموعه", "معلومات الجروب"), section="group",
                   min_rank=Rank.ADMIN, description="بطاقة المجموعة: الأعضاء والمنشئ والحماية وصلاحيات زهو",
                   order=3)
 async def cmd_group_info(cx: CommandContext) -> None:
@@ -462,7 +462,7 @@ async def cmd_group_info(cx: CommandContext) -> None:
         rights=rights_text))
 
 
-@registry.command("creator", ("صاحب المجموعه", "صاحب الجروب", "منشئ المجموعه"),
+@registry.command("creator", ("صاحب المجموعه", "صاحب المجموعة", "صاحب الجروب", "منشئ المجموعه"),
                   section="group", description="منشئ المجموعة بتيليجرام", order=4)
 async def cmd_creator(cx: CommandContext) -> None:
     creator, _ = await _creator(cx.bot, cx.services, cx.chat.id)

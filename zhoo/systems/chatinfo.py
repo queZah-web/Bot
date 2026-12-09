@@ -83,7 +83,7 @@ async def _apply_bio(svc: Services, bot, chat, text: str, user) -> str:
 
 
 # ── الأوامر ─────────────────────────────────────────
-@registry.command("chat_photo", ("تغيير صورة المجموعه", "تغيير صوره المجموعه", "ضع صورة المجموعه", "ضع صوره",
+@registry.command("chat_photo", ("تغيير صورة المجموعه", "تغيير صورة المجموعة", "تغيير صوره المجموعه", "ضع صورة المجموعه", "ضع صوره",
                                  "تغيير الصوره"), section=S, min_rank=EDIT_RANK,
                   usage="بعدها ارسل الصورة، أو بالرد على صورة", description="يغير صورة المجموعة", order=30)
 async def cmd_photo(cx: CommandContext) -> None:
@@ -98,7 +98,7 @@ async def cmd_photo(cx: CommandContext) -> None:
     await cx.reply(T.CHAT_PHOTO_ASK)
 
 
-@registry.command("chat_title", ("تغيير اسم المجموعه", "ضع اسم المجموعه", "تغيير الاسم"), section=S,
+@registry.command("chat_title", ("تغيير اسم المجموعه", "تغيير اسم المجموعة", "ضع اسم المجموعه", "تغيير الاسم"), section=S,
                   min_rank=EDIT_RANK, args="text", usage="الاسم (اختياري)", description="يغير اسم المجموعة",
                   order=31)
 async def cmd_title(cx: CommandContext) -> None:
@@ -112,7 +112,7 @@ async def cmd_title(cx: CommandContext) -> None:
     await cx.reply(T.CHAT_TITLE_ASK)
 
 
-@registry.command("chat_bio", ("تغيير بايو المجموعه", "تغيير وصف المجموعه", "ضع بايو", "تغيير البايو",
+@registry.command("chat_bio", ("تغيير بايو المجموعه", "تغيير بايو المجموعة", "تغيير وصف المجموعه", "ضع بايو", "تغيير البايو",
                                "ضع وصف المجموعه"), section=S, min_rank=EDIT_RANK, args="text",
                   usage="البايو (اختياري)", description="يغير بايو (وصف) المجموعة", order=32)
 async def cmd_bio(cx: CommandContext) -> None:
