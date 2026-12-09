@@ -111,6 +111,11 @@ class FakeBot:
         self.calls.append(("delete", message_id))
         return True
 
+    async def edit_message_text(self, text, chat_id=None, message_id=None, **kw):
+        self.calls.append(("edit", chat_id, message_id))
+        self.sent.append(text)
+        return True
+
     async def get_chat(self, chat_id, **kw):
         return SimpleNamespace(permissions=ChatPermissions.all_permissions())
 

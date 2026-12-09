@@ -580,7 +580,7 @@ PROFILE = (
     f"{BULLET} النبذة: {{bio}}"
 )
 PROFILE_PARTNER = f"{BULLET} الشريك: {{partner}} 💍\n"
-PROFILE_ECONOMY = f"{BULLET} الرصيد: <b>{{balance}}</b> 🌸\n"
+PROFILE_ECONOMY = f"{BULLET} الكاش: <b>{{balance}}</b> 🌸 ⋅ الثروة: <b>{{worth}}</b> 💎 ⋅ 🪐 {{planets}}\n"
 PROFILE_SHOP_TITLE = f"{BULLET} اللقب الخاص: <b>{{title}}</b>\n"
 PROFILE_RATING = (
     f"{LINE}\n"
@@ -918,7 +918,8 @@ TX_KINDS = {
     "planet_buy": "🪐 شراء كوكب", "planet_sell": "🪐 بيع كوكب", "asset_buy": "🛍 شراء من السوق",
     "asset_sell": "💸 بيع للسوق", "passive": "💰 أرباح يومية",
     "dim_buy": "🌀 شراء مورد", "dim_sell": "🌀 بيع مورد", "dim_travel": "🚀 رسوم سفر", "dim_upgrade": "📦 توسيع المخزن",
-    "dim_event": "🎁 حدث بالطريق", "barter_in": "🤝 مقايضة (وارد)", "barter_out": "🤝 مقايضة (صادر)",
+    "dim_event": "🎁 حدث بالطريق", "stock_buy": "📈 شراء أسهم", "stock_sell": "📉 بيع أسهم",
+    "auction_fee": "🏛 عمولة مزاد", "barter_in": "🤝 مقايضة (وارد)", "barter_out": "🤝 مقايضة (صادر)",
     "rob_in": "🥷 زرف ناجح", "rob_out": "🥷 انزرف منه", "rob_fine": "🚓 غرامة زرف", "rob_comp": "🚓 تعويض زرف",
 }
 RICH_HEADER = title("الأَغْـنَـى", "💰")
@@ -1868,6 +1869,8 @@ BANK_MENU = (
     f"{BULLET} <code>الكون</code> ⋅ 30 ألف كوكب للبيع والشراء 🌌\n"
     f"{BULLET} <code>الابعاد</code> ⋅ تجارة بين 7 أبعاد 🌀\n"
     f"{BULLET} <code>مقايضة</code> بالرد ⋅ بدّل أي شي بأي شي 🤝\n"
+    f"{BULLET} <code>البورصة</code> ⋅ أسهم 10 شركات تتحرك كل ساعة 📈\n"
+    f"{BULLET} <code>مزاد</code> ⋅ مزاد علني على أي شي 🏛\n"
     f"{BULLET} <code>ارباحي</code> ⋅ <code>ثروتي</code> ⋅ <code>وصف</code> أي شي 📖\n"
     f"<i>كلها فلوس افتراضية للمتعة بس 🌸</i>"
 )
@@ -2300,6 +2303,7 @@ INCOME_DONE = (
     f"{LINE}\n"
     f"🪐 الكواكب: <b>{{planets}}</b> 🌸\n"
     f"🏢 العقارات والشركات: <b>{{assets}}</b> 🌸\n"
+    f"📈 توزيعات الأسهم: <b>{{divs}}</b> 🌸\n"
     f"{LINE}\n"
     f"{BULLET} المجموع: <b>+{{total}}</b> 🌸 ⋅ الكاش هسه: <b>{{cash}}</b>"
 )
@@ -2311,6 +2315,7 @@ WORTH = (
     f"🏦 البنك: <b>{{bank}}</b> 🌸\n"
     f"📦 الأملاك: <b>{{assets}}</b> 🌸\n"
     f"🪐 الكواكب: <b>{{planets}}</b> 🌸\n"
+    f"📈 الأسهم: <b>{{stocks}}</b> 🌸\n"
     f"{LINE}\n"
     f"💎 المجموع: <b>{{total}}</b> 🌸"
 )
@@ -2399,3 +2404,63 @@ DESC_GALAXY = (title("مَـجَـرَّة {name}", "{emoji}") + f"\n{LINE}\n<i>
 DESC_PLANET = (title("{name}", "🪐") + f"\n{LINE}\n{BULLET} الكود: <code>{{code}}</code> ⋅ {{g}}\n"
                f"{BULLET} النوع: {{kind}} ⋅ {{rarity}}\n{BULLET} قيمته: <b>{{price}}</b> 🌸 ⋅ الدخل: <b>{{income}}</b> 🌸/يوم")
 DESC_NONE = f"{BULLET} ما عندي وصف لـ «{{q}}» 🌸 جرب اسم شي من <code>السوق</code> أو <code>الابعاد</code> أو <code>الكون</code>"
+
+# ── البورصة 📈 ──────────────────────────────────────
+STK_HEAD = title("الـبُـورْصَـة", "📈") + " <i>(آخر 24 ساعة)</i>"
+STK_LINE = "{emoji} <b>{name}</b> <code>{ticker}</code> ⋅ {price} 🌸 ⋅ {pct}{flag}"
+STK_TIP = ("💡 <i>اضغط رمز الشركة حتى تشوف الرسم والتوزيعات ⋅ <code>شراء سهم زهو 10</code> ⋅ "
+           "الأسعار تتحرك كل ساعة، والعمولة 1%</i>")
+STK_CARD_PRICE = "💰 السعر: <b>{price}</b> 🌸 ⋅ ساعة: {h1} ⋅ يوم: {d1}"
+STK_CARD_CHART = "📊 <code>{spark}</code>"
+STK_CARD_RANGE = f"{BULLET} أقل/أعلى سعر باليوم: <b>{{lo}}</b> ⋅ <b>{{hi}}</b>"
+STK_CARD_INFO = f"{BULLET} القطاع: {{sector}} ⋅ التوزيع اليومي: <b>{{div}}</b> 🌸/سهم ⋅ المساهمين هنا: <b>{{holders}}</b>"
+STK_CARD_MINE = "💼 عندك <b>{qty}</b> سهم ⋅ قيمتها <b>{value}</b> 🌸 ⋅ الربح: <b>{pl}</b>"
+STK_NEWS_GOOD = "📰🔥 <b>خبر حلو اليوم:</b> السهم طاير"
+STK_NEWS_BAD = "📰❄️ <b>خبر سيئ اليوم:</b> السهم نازل"
+STK_BTN_BUY = "🟢 شراء {n}"
+STK_BTN_SELL = "🔴 بيع {n}"
+STK_BTN_SELL_ALL = "🔴 بيع الكل"
+STK_BTN_BOARD = "📈 البورصة"
+STK_BAD = f"{BULLET} ما لگيت هالشركة 🌸 الرموز: {{names}}"
+STK_BOUGHT = f"🟢 اشتريت <b>{{qty}}</b> سهم من {{name}} بـ <b>{{total}}</b> 🌸 (ويه العمولة)"
+STK_SOLD = f"🔴 بعت <b>{{qty}}</b> سهم من {{name}} بـ <b>{{total}}</b> 🌸 ⋅ {{icon}} الربح: <b>{{pl}}</b>"
+STK_QTY_BAD = f"{BULLET} العدد لازم من 1 لحد {{n}} سهم 🌸"
+STK_NO_FUNDS = f"{BULLET} الكاش ما يكفي 🌸 تحتاج <b>{{need}}</b> وعندك <b>{{have}}</b>"
+STK_NOT_OWNED = f"{BULLET} ما عندك عدد كافي من أسهم {{name}} 🌸 (عندك {{have}})"
+STK_MINE_EMPTY = f"{BULLET} {{who}} ما عنده أسهم بعد 🌸 اكتب <code>البورصة</code>"
+STK_MINE_HEAD = title("الـمَـحْـفَـظَـة الاسْـتِـثْـمَـارِيَّـة", "💼") + "\n{who}"
+STK_MINE_LINE = "{emoji} <code>{ticker}</code> × <b>{qty}</b> ⋅ {value} 🌸 ⋅ {pl}"
+STK_MINE_TOTAL = ("💎 القيمة: <b>{value}</b> 🌸 ⋅ {icon} الربح: <b>{pl}</b>\n"
+                  "💰 توزيعاتك اليومية: <b>{div}</b> 🌸 (تستلمها بـ <code>ارباحي</code>)")
+
+# ── المزاد العلني 🏛 ─────────────────────────────────
+AU_HEAD = title("الـمَـزَاد الـعَـلَـنِـي", "🏛")
+AU_GOOD = "🎁 المعروض: {good}"
+AU_SELLER = "👤 البائع: {who}"
+AU_TOP = "🔝 أعلى مزايدة: <b>{amount}</b> 🌸 ⋅ {who} <i>({n} مزايدة)</i>"
+AU_START = "🏷 يبدي من: <b>{amount}</b> 🌸 ⋅ <i>بعد محد زايد</i>"
+AU_LEFT = "⏳ الوقت الباقي: <b>{left}</b>"
+AU_ENDING = "يخلص هسه"
+AU_HOW = "💡 <i>اضغط زر، أو اكتب <code>زايد {min}</code> أو أكثر</i>"
+AU_HOW_START = (
+    f"{BULLET} اكتب شنو تريد تعرض 🌸\n"
+    f"{BULLET} <code>مزاد كوكب 2-1250</code>\n"
+    f"{BULLET} <code>مزاد ألماسة 1 بسعر 40000</code>\n"
+    f"{BULLET} <code>مزاد رماد العنقاء 5 لمدة 15</code>\n"
+    f"{BULLET} <i>تگدر تعرض: كواكب، أملاك السوق، موارد الأبعاد</i>"
+)
+AU_MINUTES_BAD = f"{BULLET} مدة المزاد من {{lo}} لـ {{hi}} دقيقة 🌸"
+AU_RUNNING = f"{BULLET} اكو مزاد شغّال هسه 🏛 اكتب <code>المزاد</code> حتى تشوفه"
+AU_NONE = f"{BULLET} ماكو مزاد شغّال هسه 🌸 افتح واحد بـ <code>مزاد</code>"
+AU_ENDED = "المزاد خلص ⏳"
+AU_SELLER_BID = "ما يصير تزايد على مزادك 😄"
+AU_LEADING = "انت أعلى مزايد أصلاً 🔝"
+AU_LOW = "لازم تزايد بـ {min} 🌸 أو أكثر"
+AU_FUNDS = "الكاش ما يكفي 🌸 عندك {have}"
+AU_BID_OK = "✅ زايدت بـ {amount} 🌸"
+AU_BID_HOW = f"{BULLET} اكتب المبلغ 🌸 مثال: <code>زايد {{min}}</code>"
+AU_SOLD = "🔨 <b>بيع!</b> الفائز {who} بـ <b>{amount}</b> 🌸 ⋅ عمولة المزاد: {fee} 🎉"
+AU_NO_BIDS = "🔨 <b>خلص المزاد</b> ومحد زايد 🌸 البضاعة رجعت لصاحبها"
+AU_CANCELLED_SELLER = "⚠️ <b>انلغى المزاد</b>: البائع ما عنده البضاعة هسه"
+AU_CANCELLED = f"{BULLET} انلغى المزاد بواسطة {{who}} 🌸"
+AU_CANCEL_DENIED = f"{BULLET} البائع يلغيه بس إذا محد زايد، والأدمن وفوگ بأي وقت 🌸"

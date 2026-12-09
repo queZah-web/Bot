@@ -104,7 +104,7 @@ async def test_shop_buy_equip_and_profile(env):
     w = await svc.economy.wallet(GROUP, ALI)
     assert "ما يكفي" in answers[-1] and w["balance"] == 200  # الإطار (500) ما يكفيه الباقي
     out = await say(env, SARA, "ملفه", reply_to=ALI)
-    assert "👑 ملكي" in out and "الرصيد" in out
+    assert "👑 ملكي" in out and "الكاش" in out and "الثروة" in out
     # نزع اللقب
     await economy.on_shop_button(q, msg, svc, str(ALI), "e", "t_crown")
     assert "نزعت" in answers[-1]

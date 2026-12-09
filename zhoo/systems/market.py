@@ -197,7 +197,7 @@ async def cat_view(svc: Services, chat_id: int, user_id: int, cat: str) -> tuple
 
 
 # ── الأوامر ─────────────────────────────────────────
-@registry.command("market", ("السوق", "سوق الممتلكات", "المعرض", "البورصة"), section=S,
+@registry.command("market", ("السوق", "سوق الممتلكات", "المعرض"), section=S,
                   description="سيارات، عقارات، يخوت، مجوهرات وشركات، وأسعارها تتحرك كل يوم 🏙", order=50)
 async def cmd_market(cx: CommandContext) -> None:
     if await economy._guard(cx):
@@ -284,8 +284,11 @@ async def cmd_income(cx: CommandContext) -> None:
     if not await economy._guard(cx):
         return
     svc = cx.services
+    from zhoo.systems import stocks
     planets = await space.planets_income(svc, cx.chat.id, cx.user.id)
     assets = await assets_income(svc, cx.chat.id, cx.user.id)
+    divs = await stocks.dividends(svc, cx.chat.id, cx.user.id)
+    assets += divs
     if planets + assets == 0:
         await cx.reply(T.INCOME_NONE)
         return
@@ -295,29 +298,36 @@ async def cmd_income(cx: CommandContext) -> None:
         return
     balance = await svc.economy.change(cx.chat.id, cx.user.id, planets + assets, "passive")
     await bank.set_wait(svc, cx.chat.id, cx.user.id, "passive", PASSIVE_COOLDOWN)
-    await cx.reply(T.INCOME_DONE.format(planets=_n(planets), assets=_n(assets), total=_n(planets + assets),
-                                        cash=_n(balance)))
+    await cx.reply(T.INCOME_DONE.format(planets=_n(planets), assets=_n(assets - divs), divs=_n(divs),
+                                        total=_n(planets + assets), cash=_n(balance)))
 
 
 @registry.command("net_worth", ("ثروتي", "ثروته", "ثروتها"), section=S,
                   description="ثروتك كلها: الكاش + البنك + الأملاك + الكواكب 💼", order=55)
 async def cmd_worth(cx: CommandContext) -> None:
-    from zhoo.core import universe as U
-    from zhoo.systems import bank, space
     if not await economy._guard(cx):
         return
     reply = cx.message.reply_to_message
     target = reply.from_user if cx.message.text.strip().endswith(("ه", "ها")) and reply and reply.from_user \
         else cx.user
-    svc = cx.services
-    cash = await bank.cash(svc, cx.chat.id, target.id)
-    acc = await bank.account(svc, cx.chat.id, target.id)
-    in_bank = acc["balance"] if acc else 0
-    assets = await assets_value(svc, cx.chat.id, target.id)
-    planets = sum(U.market_price(p) for p in await space.owned_by(svc, cx.chat.id, target.id))
-    total = cash + in_bank + assets + planets
-    await cx.reply(T.WORTH.format(who=mention(target.id, target.full_name), cash=_n(cash), bank=_n(in_bank),
-                                  assets=_n(assets), planets=_n(planets), total=_n(total)))
+    w = await net_worth(cx.services, cx.chat.id, target.id)
+    await cx.reply(T.WORTH.format(who=mention(target.id, target.full_name), **{k: _n(v) for k, v in w.items()}))
+
+
+async def net_worth(svc: Services, chat_id: int, user_id: int) -> dict[str, int]:
+    """الثروة كاملة: الكاش + البنك + الأملاك + الكواكب + الأسهم."""
+    from zhoo.core import universe as U
+    from zhoo.systems import bank, space, stocks
+    acc = await bank.account(svc, chat_id, user_id)
+    w = {
+        "cash": await bank.cash(svc, chat_id, user_id),
+        "bank": acc["balance"] if acc else 0,
+        "assets": await assets_value(svc, chat_id, user_id),
+        "planets": sum(U.market_price(p) for p in await space.owned_by(svc, chat_id, user_id)),
+        "stocks": await stocks.portfolio_value(svc, chat_id, user_id),
+    }
+    w["total"] = sum(w.values())
+    return w
 
 
 # ── الأزرار ─────────────────────────────────────────
