@@ -89,6 +89,12 @@ async def change_rank(cx: CommandContext, new_rank: Rank, *, only_from: Rank | N
         RankDecision.SAME: T.RANK_SAME.format(mention=who, rank=RANK_NAMES[new_rank]),
         RankDecision.BELOW_FLOOR: T.RANK_BELOW_FLOOR.format(mention=who, rank=RANK_NAMES[info.floor]),
     }
+    if decision == RankDecision.SAME and new_rank == Rank.SUPERVISOR and info.floor < Rank.ADMIN:
+        # مشرف بزهو بس مو مشرف بتيليجرام (يمكن الرفع الأول فشل): نعيد المحاولة بتيليجرام بس
+        why = await tg_promote_why(cx.bot, svc, cx.chat.id, target.user_id)
+        await cx.reply(T.RANK_TG_RETRY_OK.format(mention=who) if why is None else
+                       T.RANK_TG_FAILED_WHY.format(why=T.TG_PROMOTE_WHY.get(why, T.TG_PROMOTE_WHY["unknown"])))
+        return why is None
     if decision != RankDecision.OK:
         await svc.audit.log("rank_denied", chat_id=cx.chat.id, actor_id=cx.user.id,
                             target_id=target.user_id, result="denied",
@@ -110,8 +116,9 @@ async def change_rank(cx: CommandContext, new_rank: Rank, *, only_from: Rank | N
     if new_effective > info.effective:
         text = T.RANK_PROMOTED.format(mention=who, rank=rank_label(new_effective), actor=actor)
         if new_effective == Rank.SUPERVISOR:   # المشرف = مشرف حقيقي بتيليجرام
-            text += "\n" + (T.RANK_TG_PROMOTED if await tg_promote(cx.bot, svc, cx.chat.id, target.user_id)
-                            else T.RANK_TG_FAILED)
+            why = await tg_promote_why(cx.bot, svc, cx.chat.id, target.user_id)
+            text += "\n" + (T.RANK_TG_PROMOTED if why is None
+                            else T.RANK_TG_FAILED_WHY.format(why=T.TG_PROMOTE_WHY.get(why, T.TG_PROMOTE_WHY["unknown"])))
         text += "\n" + T.PERM_HINT
         _, kb = await perm_panel(svc, cx.chat.id, target.user_id, new_effective)
         await cx.reply(text, reply_markup=kb)
@@ -211,16 +218,36 @@ async def cmd_staff(cx: CommandContext) -> None:
 
 # ── إشراف تيليجرام (رتبة المشرف) ───────────────────
 async def tg_promote(bot, svc: Services, chat_id: int, user_id: int) -> bool:
+    return (await tg_promote_why(bot, svc, chat_id, user_id)) is None
+
+
+async def tg_promote_why(bot, svc: Services, chat_id: int, user_id: int) -> str | None:
+    """يرفعه مشرف بتيليجرام. يرجع None إذا نجح، أو سبب الفشل (مفتاح من T.TG_PROMOTE_WHY).
+
+    تيليجرام يرفض الرفع كله إذا طلبنا صلاحية زهو نفسها ما عندها، فنعطي بس الصلاحيات اللي عند زهو.
+    """
     rights = await svc.perms.bot_rights(bot, chat_id)
-    if rights is None or not rights.can_promote_members:
-        return False
+    if rights is None:
+        return "not_admin"
+    if not rights.can_promote_members:
+        return "no_promote"
+    grant = {k: True for k in TG_ADMIN_RIGHTS if getattr(rights, k, False)}
+    if getattr(rights, "can_manage_topics", False):
+        grant["can_manage_topics"] = True
     try:
-        await bot.promote_chat_member(chat_id, user_id, **TG_ADMIN_RIGHTS)
+        await bot.promote_chat_member(chat_id, user_id, **grant)
     except TelegramError as e:
         log.info("ما كدرت أرفع %s مشرف بتيليجرام: %s", user_id, e)
-        return False
+        msg = str(e).lower()
+        if "user_not_participant" in msg or "not a member" in msg or "user not found" in msg:
+            return "not_member"
+        if "chat_admin_required" in msg or "can't remove" in msg or "not enough rights" in msg:
+            return "other_admin"
+        if "bot" in msg and "promote" in msg:
+            return "is_bot"
+        return "unknown"
     svc.perms.invalidate(chat_id)
-    return True
+    return None
 
 
 async def tg_demote(bot, svc: Services, chat_id: int, user_id: int) -> bool:

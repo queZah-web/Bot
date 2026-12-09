@@ -145,9 +145,22 @@ for _l in LOCKS:
         _NAME_INDEX[normalize(_n)] = _l
 
 
-def parse_lock(rest: str) -> tuple[Lock, str | None] | None:
-    """«الصور بالتقييد» ← (قفل الصور، restrict)"""
+_TOPIC_WORDS = (("بهذا", "الموضوع"), ("بالموضوع",), ("هنا",), ("بهاي", "الموضوع"))
+
+
+def split_topic(rest: str) -> tuple[str, bool]:
+    """«الصور هنا» ← («الصور»، True): القفل يخص الموضوع الحالي بس."""
     words = normalize(rest).split()
+    for suffix in _TOPIC_WORDS:
+        n = len(suffix)
+        if len(words) > n and tuple(words[-n:]) == tuple(normalize(w) for w in suffix):
+            return " ".join(words[:-n]), True
+    return rest, False
+
+
+def parse_lock(rest: str) -> tuple[Lock, str | None] | None:
+    """«الصور بالتقييد» ← (قفل الصور، restrict) ⋅ «هنا» بالآخر تنشال (تخص الموضوع)."""
+    words = normalize(split_topic(rest)[0]).split()
     mode = None
     if words and words[-1] in _MODE_WORDS:
         mode = _MODE_WORDS[words.pop()]
@@ -195,6 +208,21 @@ def _value_to_mode(lock: Lock, value: str) -> str | None:
 async def get_mode(svc: Services, chat_id: int, key: str) -> str | None:
     lock = LOCK_MAP[key]
     return _value_to_mode(lock, await svc.group_settings.get(chat_id, lock.setting))
+
+
+def _topic_key(thread: int, key: str) -> str:
+    return f"tlock_{thread}_{key}"
+
+
+async def mode_in(svc: Services, chat_id: int, key: str, thread: int | None) -> str | None:
+    """وضع القفل بموضوع معيّن: إعداد الموضوع يغلب إعداد المجموعة («0» = مفتوح بهذا الموضوع)."""
+    if thread:
+        value = await svc.group_settings.get(chat_id, _topic_key(thread, key))
+        if value == "0":
+            return None
+        if value:
+            return _value_to_mode(LOCK_MAP[key], value)
+    return await get_mode(svc, chat_id, key)
 
 
 async def is_locked(svc: Services, chat_id: int, key: str) -> bool:
@@ -277,8 +305,9 @@ async def check(context, svc: Services, msg: Message, chat, user, *, edited: boo
     if edited:
         candidates = ["edit"] + (["edit_media"] if _has_media(msg) else []) + candidates
     rank = None
+    thread = msg.message_thread_id if getattr(msg, "is_topic_message", False) else None
     for key in candidates:
-        mode = await get_mode(svc, chat.id, key)
+        mode = await mode_in(svc, chat.id, key, thread)
         if mode is None:
             continue
         if rank is None:
@@ -469,6 +498,9 @@ async def cmd_lock(cx: CommandContext) -> None:
     if parsed is None:
         await cx.reply(T.HELP_LOCK_TYPES.strip())
         return
+    if split_topic(cx.raw_args)[1]:
+        await _topic_lock(cx, parsed[0], parsed[1], True)
+        return
     lock, mode = parsed
     explicit = mode is not None
     mode = mode or lock.modes[0]
@@ -523,12 +555,90 @@ async def cmd_unlock_media(cx: CommandContext) -> None:
     await _media_all(cx, False)
 
 
+# ── أقفال المواضيع (المجموعات بالمواضيع) ─────────────
+TOPIC_LOCKS = frozenset({"join", "names", "bots", "chat", "reactions", "service", "flood", "edit"})
+
+
+def _thread_of(cx: CommandContext) -> int | None:
+    msg = cx.message
+    return msg.message_thread_id if getattr(msg, "is_topic_message", False) and msg.message_thread_id else None
+
+
+async def _topic_lock(cx: CommandContext, lock: Lock, mode: str | None, on: bool) -> None:
+    thread = _thread_of(cx)
+    if thread is None:
+        await cx.reply(T.TOPIC_NEED)
+        return
+    if lock.key in TOPIC_LOCKS:
+        await cx.reply(T.TOPIC_NOT_SUPPORTED.format(what=lock.name))
+        return
+    svc = cx.services
+    if on:
+        mode = mode if mode and mode != "native" else next(m for m in lock.modes if m != "native")
+        value = mode
+    else:
+        value = "0"
+    await svc.group_settings.set(cx.chat.id, _topic_key(thread, lock.key), value, cx.user.id)
+    await svc.audit.log("topic_lock" if on else "topic_unlock", chat_id=cx.chat.id, actor_id=cx.user.id,
+                        details={"key": lock.key, "thread": thread, "mode": mode})
+    what = f"{lock.emoji} {lock.name}"
+    if on:
+        await cx.reply(T.TOPIC_LOCKED.format(what=what, mode=_mode_name(mode)))
+        return
+    text = T.TOPIC_UNLOCKED.format(what=what)
+    if await get_mode(svc, cx.chat.id, lock.key) == "native":
+        text += "\n" + T.TOPIC_NATIVE_WARN.format(what=lock.name)
+    await cx.reply(text)
+
+
+async def topic_overrides(svc: Services, chat_id: int, thread: int) -> list[tuple[str, str]]:
+    rows = await svc.db.fetchall("SELECT key, value FROM group_settings WHERE chat_id = ? AND key LIKE ? AND value != ''",
+                                 (chat_id, f"tlock_{thread}_%"))
+    return [(r["key"][len(f"tlock_{thread}_"):], r["value"]) for r in rows
+            if r["key"][len(f"tlock_{thread}_"):] in LOCK_MAP]
+
+
+@registry.command("topic_locks", ("اقفال الموضوع", "أقفال الموضوع", "اقفال هنا"), section=S, min_rank=EDIT_RANK,
+                  description="الأقفال الخاصة بهذا الموضوع", order=8)
+async def cmd_topic_locks(cx: CommandContext) -> None:
+    thread = _thread_of(cx)
+    if thread is None:
+        await cx.reply(T.TOPIC_NEED)
+        return
+    items = await topic_overrides(cx.services, cx.chat.id, thread)
+    if not items:
+        await cx.reply(T.TOPIC_NONE)
+        return
+    lines = []
+    for key, value in items:
+        lock = LOCK_MAP[key]
+        state = T.TOPIC_OPEN if value == "0" else _mode_name(_value_to_mode(lock, value))
+        lines.append(f"{lock.emoji} {lock.name} ⋅ {state}")
+    await cx.reply(f"{T.TOPIC_TITLE}\n{T.LINE}\n" + "\n".join(lines) + f"\n{T.LINE}\n{T.TOPIC_HINT}")
+
+
+@registry.command("topic_reset", ("مسح اقفال الموضوع", "مسح أقفال الموضوع", "الغاء اقفال الموضوع"), section=S,
+                  min_rank=EDIT_RANK, description="الموضوع يرجع يتبع أقفال المجموعة", order=9)
+async def cmd_topic_reset(cx: CommandContext) -> None:
+    thread = _thread_of(cx)
+    if thread is None:
+        await cx.reply(T.TOPIC_NEED)
+        return
+    items = await topic_overrides(cx.services, cx.chat.id, thread)
+    for key, _ in items:
+        await cx.services.group_settings.set(cx.chat.id, _topic_key(thread, key), "", cx.user.id)
+    await cx.reply(T.TOPIC_RESET.format(n=len(items)))
+
+
 @registry.command("unlock_one", ("فتح",), section=S, min_rank=EDIT_RANK, usage="النوع",
                   accept=_accept_lock, description="يفتح نوع، مثل: فتح الصور", order=5)
 async def cmd_unlock(cx: CommandContext) -> None:
     parsed = parse_lock(cx.raw_args) if cx.raw_args.strip() else None
     if parsed is None:
         await cx.reply(T.HELP_LOCK_TYPES.strip())
+        return
+    if split_topic(cx.raw_args)[1]:
+        await _topic_lock(cx, parsed[0], None, False)
         return
     lock = parsed[0]
     result = await set_mode(cx.services, cx.bot, cx.chat.id, lock.key, None, cx.user.id)

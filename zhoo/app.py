@@ -23,7 +23,7 @@ from zhoo.handlers import callbacks, errors, membership, router, start
 # استيراد الأنظمة يسجل أوامرها بالسجل المركزي
 from zhoo.systems import (aliases, backup, channels, chatinfo, cleanup, inspect, media, quicksetup, suspect, watchdog, botstate, general, group, locks, owner, protect, punish, punish_lists, guardian, logchannel,  # noqa: F401
                           ranks, reports, features, extras, youtube, ai,
-                          bank, economy, feedback, game_pics, games, market, space, dims, trade, stocks, auction, fun, tools, moments, federation, gifts, shield, levels, replies, social, swear)
+                          bank, economy, feedback, game_pics, games, market, space, dims, trade, stocks, auction, fun, tools, moments, federation, gifts, shield, botcmds, levels, replies, social, swear)
 
 log = logging.getLogger(__name__)
 
@@ -121,6 +121,9 @@ def build_application(settings: Settings) -> Application:
     app.add_handler(MessageHandler(filters.StatusUpdate.LEFT_CHAT_MEMBER & filters.ChatType.GROUPS,
                                    group.on_left_member))
     app.add_handler(MessageHandler(filters.UpdateType.MESSAGE & chats & ~filters.COMMAND, router.on_message))
+    # أوامر السلاش للبوتات الثانية (/game@Bot): تنمسح حسب «مسح اوامر البوت» و«قفل اوامر البوتات»
+    app.add_handler(MessageHandler(filters.UpdateType.MESSAGE & filters.COMMAND & filters.ChatType.GROUPS,
+                                   botcmds.on_command))
     app.add_handler(MessageHandler(filters.UpdateType.EDITED_MESSAGE & filters.ChatType.GROUPS, locks.on_edited))
     app.add_handler(CallbackQueryHandler(callbacks.on_callback))
     app.add_handler(MessageReactionHandler(locks.on_reaction))

@@ -44,6 +44,9 @@ LAYOUT: dict[str, list[tuple[str, list[str]]]] = {
     "locks": [
         ("الأقفال", ["locks_panel", "locks_status", "lock_one", "unlock_one", "lock_all", "unlock_all"]),
         ("الوسائط", ["lock_media", "unlock_media"]),
+        ("المواضيع", ["topic_locks", "topic_reset"]),
+        ("أوامر البوتات", ["botcmd_block", "botcmd_unblock", "botcmd_lock", "botcmd_unlock", "botcmd_allow_bot",
+                           "botcmd_unallow_bot", "botcmd_allow_cmd", "botcmd_unallow_cmd", "botcmd_status"]),
         ("السب", ["swear_lock", "swear_unlock", "swear_log", "swear_log_clear", "swear_test"]),
         ("قاموس السب", ["swear_add", "swear_remove", "swear_allow", "swear_unallow", "swear_words"]),
     ],
