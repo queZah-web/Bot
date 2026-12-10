@@ -72,7 +72,10 @@ async def send_welcome(bot, svc: Services, chat: Chat, user: User) -> None:
     count = await _member_count(bot, chat.id)
     text = render(await template_of(svc, chat.id, "welcome"), user, chat, count)
     kb = await _rules_keyboard(svc, chat.id)
-    from zhoo.systems import pictures
+    from zhoo.systems import pictures, welcome_seen
+    autodel = await welcome_seen.enabled(svc, chat.id)
+    if autodel:
+        kb = welcome_seen.with_button(kb, user.id)
     if await pictures.welcome_image_on(svc, chat.id) and pictures.welcome_allowed(chat.id):
         from zhoo.core import social_art
         name = pictures.safe_name(user.full_name, T.WELCOME_IMG_NEW)
@@ -87,8 +90,11 @@ async def send_welcome(bot, svc: Services, chat: Chat, user: User) -> None:
         except TelegramError as e:
             log.info("فشل إرسال الترحيب: %s", e)
             return
-    old = _last_welcome.get(chat.id)
-    _last_welcome[chat.id] = sent.message_id
+    if autodel:                       # كل ترحيب يبقى لحد ما يشوفه صاحبه
+        old = await welcome_seen.remember(svc, chat.id, user.id, sent.message_id)
+    else:
+        old = _last_welcome.get(chat.id)
+        _last_welcome[chat.id] = sent.message_id
     if old:
         try:
             await bot.delete_message(chat.id, old)

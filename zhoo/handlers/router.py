@@ -56,6 +56,8 @@ async def on_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None
             svc.conversations.end(chat.id, user.id)
         if in_group:
             svc.tracker.count_message(chat.id, user.id)
+            from zhoo.systems import welcome_seen
+            await welcome_seen.on_activity(svc, context.bot, chat.id, user.id)   # شاف ترحيبه؟
             # الحماية تفحص قبل أي شي؛ إذا انحذفت الرسالة نوقف
             if await protect.inspect(update, context, svc, msg, chat, user):
                 return

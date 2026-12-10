@@ -1,0 +1,116 @@
+"""الترحيب ينحذف بعد ما يشوفه صاحبه 👀
+
+تيليجرام ما يگول للبوتات منو قرا الرسالة، فزهو تعتبر العضو «شاف الترحيب» لما:
+  ١) يكتب أي شي بالمجموعة، أو
+  ٢) يضغط زر «🌸 شكراً زهو» اللي تحت ترحيبه.
+بعدها الترحيب ينحذف بعد 30 ثانية. وإذا ما تفاعل، يبقى الترحيب لحد ما يتفاعل.
+"""
+from __future__ import annotations
+
+import asyncio
+import logging
+
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Message
+from telegram.error import TelegramError
+
+from zhoo.core import texts as T
+from zhoo.core.commands import registry
+from zhoo.core.context import CommandContext, Services
+from zhoo.core.ranks import Rank
+from zhoo.database.db import now
+
+log = logging.getLogger(__name__)
+DELAY = 30
+_pending: dict[tuple[int, int], int] = {}
+_loaded = False
+_tasks: set[asyncio.Task] = set()
+
+
+async def enabled(svc: Services, chat_id: int) -> bool:
+    return (await svc.group_settings.get(chat_id, "welcome_autodel")) == "1"
+
+
+def button(user_id: int) -> InlineKeyboardButton:
+    return InlineKeyboardButton(T.WSEEN_BTN, callback_data=f"wd:{user_id}")
+
+
+def with_button(kb: InlineKeyboardMarkup | None, user_id: int) -> InlineKeyboardMarkup:
+    rows = [list(r) for r in kb.inline_keyboard] if kb else []
+    return InlineKeyboardMarkup([[button(user_id)]] + rows)
+
+
+async def _load(svc: Services) -> None:
+    global _loaded
+    if _loaded:
+        return
+    _loaded = True
+    for r in await svc.db.fetchall("SELECT chat_id, user_id, message_id FROM welcome_seen"):
+        _pending[(r["chat_id"], r["user_id"])] = r["message_id"]
+
+
+async def remember(svc: Services, chat_id: int, user_id: int, message_id: int) -> None:
+    """ترحيب جديد ينتظر صاحبه. إذا عنده ترحيب قديم ما شافه، ينحذف القديم (يكفي واحد)."""
+    await _load(svc)
+    old = _pending.get((chat_id, user_id))
+    _pending[(chat_id, user_id)] = message_id
+    await svc.db.execute("INSERT OR REPLACE INTO welcome_seen (chat_id, user_id, message_id, created_at) "
+                         "VALUES (?, ?, ?, ?)", (chat_id, user_id, message_id, now()))
+    return old
+
+
+async def _delete_later(bot, chat_id: int, message_id: int, delay: float) -> None:
+    await asyncio.sleep(delay)
+    try:
+        await bot.delete_message(chat_id, message_id)
+    except TelegramError:
+        pass
+
+
+def _schedule(bot, chat_id: int, message_id: int, delay: float = DELAY) -> None:
+    task = asyncio.create_task(_delete_later(bot, chat_id, message_id, delay))
+    _tasks.add(task)
+    task.add_done_callback(_tasks.discard)
+
+
+async def seen(svc: Services, bot, chat_id: int, user_id: int) -> bool:
+    """صاحب الترحيب تفاعل: يبدي العد (30 ثانية). يرجع True إذا جان عنده ترحيب ينتظر."""
+    await _load(svc)
+    mid = _pending.pop((chat_id, user_id), None)
+    if mid is None:
+        return False
+    await svc.db.execute("DELETE FROM welcome_seen WHERE chat_id = ? AND user_id = ?", (chat_id, user_id))
+    _schedule(bot, chat_id, mid)
+    return True
+
+
+async def on_activity(svc: Services, bot, chat_id: int, user_id: int) -> None:
+    """ينادى ويه كل رسالة بالمجموعة (فحص سريع بالذاكرة)."""
+    if not _loaded:
+        await _load(svc)
+    if (chat_id, user_id) in _pending:
+        await seen(svc, bot, chat_id, user_id)
+
+
+async def on_button(q, msg: Message, svc: Services, bot, uid_raw: str) -> None:
+    if not uid_raw.isdigit() or int(uid_raw) != q.from_user.id:
+        await q.answer(T.WSEEN_NOT_YOURS, show_alert=True)
+        return
+    if not await seen(svc, bot, msg.chat.id, q.from_user.id):
+        _schedule(bot, msg.chat.id, msg.message_id)          # (بعد إعادة تشغيل) نحذف نفس الرسالة
+    await q.answer(T.WSEEN_THANKS.format(n=DELAY))
+
+
+def _toggle(on: bool):
+    async def handler(cx: CommandContext) -> None:
+        await cx.services.group_settings.set(cx.chat.id, "welcome_autodel", "1" if on else "0", cx.user.id)
+        await cx.services.audit.log("setting", chat_id=cx.chat.id, actor_id=cx.user.id,
+                                    details={"key": "welcome_autodel", "value": on})
+        await cx.reply(T.WSEEN_ON.format(n=DELAY) if on else T.WSEEN_OFF)
+    return handler
+
+
+registry.command("welcome_autodel_on", ("تفعيل حذف الترحيب", "تفعيل مسح الترحيب"), section="welcome",
+                 min_rank=Rank.MANAGER, description="الترحيب ينحذف بعد 30 ثانية من ما يشوفه صاحبه 👀",
+                 order=42)(_toggle(True))
+registry.command("welcome_autodel_off", ("تعطيل حذف الترحيب", "تعطيل مسح الترحيب"), section="welcome",
+                 min_rank=Rank.MANAGER, description="الترحيب يبقى وما ينحذف", order=43)(_toggle(False))
