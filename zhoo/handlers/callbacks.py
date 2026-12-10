@@ -138,6 +138,9 @@ async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
         elif kind == "rp" and len(parts) == 4:
             from zhoo.systems import playroom
             await playroom.on_rps_button(q, msg, svc, parts[1], parts[2], parts[3])
+        elif kind == "mo" and len(parts) == 4:
+            from zhoo.systems import morals
+            await morals.on_button(q, msg, svc, parts[1], parts[2], parts[3])
         elif kind == "xo" and len(parts) == 3:
             from zhoo.systems import playroom
             await playroom.on_xo_button(q, msg, svc, parts[1], parts[2])

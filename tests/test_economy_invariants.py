@@ -24,7 +24,7 @@ async def test_random_operations_keep_books_balanced(env):
         await svc.users.upsert(u, f"U{u}", None, None, False)
         await svc.economy.change(GROUP, u, 50_000, "admin_give")
         await svc.db.execute("INSERT INTO bank_accounts (chat_id, user_id, account_no, card, balance, created_at) "
-                             "VALUES (?, ?, '0000', 'zhoo', 0, 1)", (GROUP, u))
+                             "VALUES (?, ?, '0000', 'zhoo', 0, 1)", (0, u))
     rnd = random.Random(2026)
     cheap = [p for p in (U.planet(1, i) for i in range(1, 400)) if p.rarity == "common"][:15]
     ops = [
@@ -51,22 +51,22 @@ async def test_random_operations_keep_books_balanced(env):
     for u in USERS:
         w = (await svc.economy.wallet(GROUP, u))["balance"]
         total = await svc.db.fetchval("SELECT COALESCE(SUM(amount), 0) FROM transactions WHERE chat_id = ? AND user_id = ?",
-                                      (GROUP, u), default=0)
+                                      (0, u), default=0)
         last = await svc.db.fetchval("SELECT balance_after FROM transactions WHERE chat_id = ? AND user_id = ? "
-                                     "ORDER BY id DESC LIMIT 1", (GROUP, u))
+                                     "ORDER BY id DESC LIMIT 1", (0, u))
         assert w == total == last, (u, w, total, last)
     # 3) البنك: رصيد الحساب = الإيداعات - السحوبات
     for u in USERS:
-        acc = await svc.db.fetchval("SELECT balance FROM bank_accounts WHERE chat_id = ? AND user_id = ?", (GROUP, u))
+        acc = await svc.db.fetchval("SELECT balance FROM bank_accounts WHERE chat_id = ? AND user_id = ?", (0, u))
         if acc is None:
             continue
         moved = await svc.db.fetchval(
             "SELECT COALESCE(SUM(CASE WHEN kind = 'deposit' THEN -amount WHEN kind = 'withdraw' THEN -amount END), 0) "
-            "FROM transactions WHERE chat_id = ? AND user_id = ? AND kind IN ('deposit', 'withdraw')", (GROUP, u), default=0)
+            "FROM transactions WHERE chat_id = ? AND user_id = ? AND kind IN ('deposit', 'withdraw')", (0, u), default=0)
         assert acc == moved, (u, acc, moved)
     # 4) كل كوكب إله مالك واحد بس
     assert await svc.db.fetchval("SELECT COUNT(*) FROM (SELECT galaxy, idx, COUNT(*) c FROM space_planets "
-                                 "WHERE chat_id = ? GROUP BY galaxy, idx HAVING c > 1)", (GROUP,), default=0) == 0
+                                 "WHERE chat_id = ? GROUP BY galaxy, idx HAVING c > 1)", (0,), default=0) == 0
     # 5) فعلاً صارت عمليات من كل نوع
     kinds = {r["kind"] for r in await svc.db.fetchall("SELECT DISTINCT kind FROM transactions")}
     assert {"deposit", "asset_buy", "stock_buy", "planet_buy", "gift"} <= kinds, kinds

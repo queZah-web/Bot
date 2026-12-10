@@ -23,6 +23,7 @@ from zhoo.core.commands import registry
 from zhoo.core.context import CommandContext, Services, get_services
 from zhoo.core.fmt import duration, mention
 from zhoo.core.normalize import normalize
+from zhoo.core.scope import global_scope
 from zhoo.data import dims_bank as D
 from zhoo.database.db import now
 from zhoo.repositories.economy import InsufficientFunds
@@ -106,6 +107,7 @@ def sell_price(dim: Dim, res: Res, ts: float | None = None) -> int:
 
 
 # ── الحالة ──────────────────────────────────────────
+@global_scope
 async def state(svc: Services, chat_id: int, user_id: int) -> dict:
     row = await svc.db.fetchone("SELECT * FROM dim_state WHERE chat_id = ? AND user_id = ?", (chat_id, user_id))
     if row is None:
@@ -113,6 +115,7 @@ async def state(svc: Services, chat_id: int, user_id: int) -> dict:
     return dict(row)
 
 
+@global_scope
 async def _save_state(conn, chat_id: int, user_id: int, st: dict) -> None:
     await conn.execute(
         "INSERT INTO dim_state (chat_id, user_id, dim, arrive_at, cap, event, dest) VALUES (?, ?, ?, ?, ?, ?, ?) "
@@ -121,6 +124,7 @@ async def _save_state(conn, chat_id: int, user_id: int, st: dict) -> None:
         (chat_id, user_id, st["dim"], st["arrive_at"], st["cap"], st["event"], st["dest"]))
 
 
+@global_scope
 async def cargo(svc: Services, chat_id: int, user_id: int) -> dict[str, tuple[int, int]]:
     rows = await svc.db.fetchall("SELECT res, qty, paid FROM dim_cargo WHERE chat_id = ? AND user_id = ? AND qty > 0",
                                  (chat_id, user_id))
@@ -131,6 +135,7 @@ def _load(c: dict[str, tuple[int, int]]) -> int:
     return sum(q for q, _ in c.values())
 
 
+@global_scope
 async def settle(svc: Services, chat_id: int, user_id: int) -> tuple[dict, str | None]:
     """إذا الرحلة خلصت: نوصل ونطبق حدث الطريق. يرجع (الحالة، نص الحدث إذا صار هسه)."""
     st = await state(svc, chat_id, user_id)
@@ -148,6 +153,7 @@ async def settle(svc: Services, chat_id: int, user_id: int) -> tuple[dict, str |
     return st, await _apply_event(svc, chat_id, user_id, trip)
 
 
+@global_scope
 async def _apply_event(svc: Services, chat_id: int, user_id: int, st: dict) -> str:
     dest = DIMS[st["dest"]]
     event = st["event"] or "calm"
@@ -178,6 +184,7 @@ async def _apply_event(svc: Services, chat_id: int, user_id: int, st: dict) -> s
     return T.DM_EV_CALM.format(dim=dest.label)
 
 
+@global_scope
 async def _add_cargo(svc: Services, chat_id: int, user_id: int, res: str, qty: int, paid: int, cap: int) -> int:
     """يضيف للمخزن بحدود السعة، ويرجع اللي انضاف فعلاً."""
     free = cap - _load(await cargo(svc, chat_id, user_id))
@@ -191,6 +198,7 @@ async def _add_cargo(svc: Services, chat_id: int, user_id: int, res: str, qty: i
 
 
 # ── العمليات ────────────────────────────────────────
+@global_scope
 async def buy(svc: Services, chat_id: int, user_id: int, res: Res, qty: int) -> tuple[str, object]:
     st, _ = await settle(svc, chat_id, user_id)
     if st["dest"]:
@@ -216,6 +224,7 @@ async def buy(svc: Services, chat_id: int, user_id: int, res: Res, qty: int) -> 
     return "ok", (total, balance)
 
 
+@global_scope
 async def sell(svc: Services, chat_id: int, user_id: int, res: Res, qty: int) -> tuple[str, object]:
     st, _ = await settle(svc, chat_id, user_id)
     if st["dest"]:

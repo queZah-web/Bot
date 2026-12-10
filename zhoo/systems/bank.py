@@ -20,6 +20,7 @@ from zhoo.core import texts as T
 from zhoo.core.commands import registry
 from zhoo.core.context import CommandContext, Services
 from zhoo.core.fmt import duration, mention
+from zhoo.core.scope import GLOBAL, global_scope
 from zhoo.database.db import now
 from zhoo.repositories.economy import InsufficientFunds
 from zhoo.systems.economy import _guard, framed
@@ -49,6 +50,7 @@ ALL_WORDS = {"الكل", "كلها", "كله", "كل", "الكلش"}
 
 
 # ── أساسيات ─────────────────────────────────────────
+@global_scope
 async def account(svc: Services, chat_id: int, user_id: int):
     return await svc.db.fetchone("SELECT * FROM bank_accounts WHERE chat_id = ? AND user_id = ?", (chat_id, user_id))
 
@@ -57,12 +59,14 @@ async def cash(svc: Services, chat_id: int, user_id: int) -> int:
     return (await svc.economy.wallet(chat_id, user_id))["balance"]
 
 
+@global_scope
 async def wait_left(svc: Services, chat_id: int, user_id: int, key: str) -> int:
     until = await svc.db.fetchval("SELECT until FROM bank_cooldowns WHERE chat_id = ? AND user_id = ? AND key = ?",
                                   (chat_id, user_id, key), default=0)
     return max(0, until - now())
 
 
+@global_scope
 async def set_wait(svc: Services, chat_id: int, user_id: int, key: str, secs: int) -> None:
     await svc.db.execute(
         "INSERT INTO bank_cooldowns (chat_id, user_id, key, until) VALUES (?, ?, ?, ?) "
@@ -114,6 +118,7 @@ def cards_keyboard(uid: int) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup([b[:2], b[2:]])
 
 
+@global_scope
 async def card_text(svc: Services, chat_id: int, user_id: int, name: str, acc) -> str:
     w = await svc.economy.wallet(chat_id, user_id)
     total = w["balance"] + acc["balance"]
@@ -159,13 +164,13 @@ async def on_card_button(q, msg: Message, svc: Services, uid_raw: str, card: str
     if acc is None:
         async with svc.db.transaction() as conn:
             await conn.execute("INSERT OR IGNORE INTO bank_accounts (chat_id, user_id, account_no, card, balance, "
-                               "created_at) VALUES (?, ?, ?, ?, 0, ?)", (chat_id, uid, _account_no(), card, now()))
+                               "created_at) VALUES (?, ?, ?, ?, 0, ?)", (GLOBAL, uid, _account_no(), card, now()))
             await svc.economy.change_in(conn, chat_id, uid, WELCOME_BONUS, "bank_bonus")
         await svc.users.upsert(uid, q.from_user.first_name, q.from_user.last_name, q.from_user.username, False)
         await svc.audit.log("bank_open", chat_id=chat_id, actor_id=uid, details={"card": card})
         head = T.BANK_OPENED.format(bonus=WELCOME_BONUS)
     else:
-        await svc.db.execute("UPDATE bank_accounts SET card = ? WHERE chat_id = ? AND user_id = ?", (card, chat_id, uid))
+        await svc.db.execute("UPDATE bank_accounts SET card = ? WHERE chat_id = ? AND user_id = ?", (card, GLOBAL, uid))
         head = T.BANK_CARD_CHANGED
     await q.answer(CARDS[card])
     acc = await account(svc, chat_id, uid)
@@ -217,10 +222,10 @@ async def _move(cx: CommandContext, deposit: bool) -> None:
         if deposit:
             await svc.economy.change_in(conn, cx.chat.id, cx.user.id, -amount, "deposit")
             await conn.execute("UPDATE bank_accounts SET balance = balance + ? WHERE chat_id = ? AND user_id = ?",
-                               (amount, cx.chat.id, cx.user.id))
+                               (amount, GLOBAL, cx.user.id))
         else:
             cur = await conn.execute("UPDATE bank_accounts SET balance = balance - ? WHERE chat_id = ? AND user_id = ? "
-                                     "AND balance >= ?", (amount, cx.chat.id, cx.user.id, amount))
+                                     "AND balance >= ?", (amount, GLOBAL, cx.user.id, amount))
             if cur.rowcount != 1:
                 raise InsufficientFunds(acc["balance"])
             await svc.economy.change_in(conn, cx.chat.id, cx.user.id, amount, "withdraw")
@@ -456,7 +461,7 @@ async def cmd_thieves(cx: CommandContext) -> None:
     rows = await cx.services.db.fetchall(
         "SELECT t.user_id, SUM(t.amount) AS value, u.first_name, u.last_name FROM transactions t "
         "LEFT JOIN users u ON u.user_id = t.user_id WHERE t.chat_id = ? AND t.kind = 'rob_in' "
-        "GROUP BY t.user_id ORDER BY value DESC LIMIT 10", (cx.chat.id,))
+        "GROUP BY t.user_id ORDER BY value DESC LIMIT 10", (GLOBAL,))
     header = f"{T.BANK_THIEVES_HEADER}\n{T.LINE}"
     if not rows:
         await cx.reply(f"{header}\n{T.LEADERBOARD_EMPTY}")

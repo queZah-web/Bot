@@ -19,6 +19,7 @@ from zhoo.core.fmt import duration, esc, mention
 from zhoo.core.ranks import Rank
 from zhoo.core.swear import detector
 from zhoo.core.targets import TargetError, resolve_target
+from zhoo.core.scope import GLOBAL
 from zhoo.data.shop import ITEM_MAP, ITEMS, SLOT
 from zhoo.repositories.economy import InsufficientFunds
 from zhoo.repositories.levels import day_ago, today
@@ -109,7 +110,7 @@ async def _wallet(cx: CommandContext, user_id: int, name: str) -> None:
     svc = cx.services
     w = await svc.economy.wallet(cx.chat.id, user_id)
     pos = 1 + await svc.db.fetchval("SELECT COUNT(*) FROM wallets WHERE chat_id = ? AND balance > ?",
-                                    (cx.chat.id, w["balance"]), default=0)
+                                    (GLOBAL, w["balance"]), default=0)
     await cx.reply(T.WALLET.format(name=framed(w, mention(user_id, name)), balance=f"{w['balance']:,}",
                                    earned=f"{w['total_earned']:,}", streak=w["streak"], pos=pos))
 

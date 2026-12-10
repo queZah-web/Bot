@@ -82,7 +82,8 @@ LAYOUT: dict[str, list[tuple[str, list[str]]]] = {
     ],
     "social": [
         ("الملف", ["profile", "their_profile", "bio_set", "bio_del", "avatar", "their_avatar"]),
-        ("الأوسمة والمقارنة", ["badges", "compare", "my_names"]),
+        ("الأوسمة والمقارنة", ["badges", "compare", "my_global_rank", "my_names"]),
+        ("الأخلاق", ["moral_rate", "moral_show", "moral_top"]),
         ("الشكر والتقييم", ["thanks", "top_thanked", "rate", "top_rated"]),
         ("الارتباط", ["pair_request", "pair_unlink", "pair_show", "pair_hide", "pair_unhide", "pairs_list",
                       "pairs_on", "pairs_off"]),
@@ -151,7 +152,7 @@ HIGHLIGHTS: dict[str, list[str]] = {
     "welcome": ["welcome_set", "goodbye_set"],
     "replies": ["reply_add", "reply_add_special", "alias_add", "noreply_on"],
     "ai": ["ai_ask", "ai_summary"],
-    "social": ["profile", "badges", "compare", "gift", "whisper", "decorate", "remind", "bday_set"],
+    "social": ["profile", "moral_rate", "badges", "compare", "gift", "whisper", "decorate", "remind", "bday_set"],
     "games": ["games_menu", "roulette", "xo", "rps", "would_you", "joke", "dice_سلوت"],
     "levels": ["boards_hub", "my_level", "board_all"],
     "economy": ["bank_menu", "wallet", "market", "stocks", "auction_start", "barter"],

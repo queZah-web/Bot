@@ -14,6 +14,7 @@ from zhoo.core.context import CommandContext, Services
 from zhoo.core.fmt import activity_level, duration, esc, mention
 from zhoo.core.ranks import Rank, rank_label
 from zhoo.core.targets import Target, TargetError, resolve_target
+from zhoo.core.scope import GLOBAL
 from zhoo.systems.general import reply_target_error
 
 log = logging.getLogger(__name__)
@@ -68,9 +69,11 @@ async def profile_view(svc: Services, bot, chat_id: int, user_id: int, name: str
             pname = " ".join(p for p in (row["first_name"], row["last_name"]) if p) or str(row["partner_id"])
             partner = T.PROFILE_PARTNER.format(partner=mention(row["partner_id"], pname))
     bio = await svc.social.get_bio(user_id)
+    from zhoo.systems import morals
     good, bad, avg, voters = await svc.ratings.summary(chat_id, user_id)
     rating = T.PROFILE_RATING.format(stars=stars(avg), score=f"{avg:.1f}" if avg is not None else T.RATE_NO_SCORE,
-                                     voters=voters, good=good, bad=bad)
+                                     voters=voters, good=good, bad=bad,
+                                     moral=morals.profile_line(await morals.summary(svc, user_id)))
     from zhoo.core import levels as L
     from zhoo.systems import economy
     xp, _ = await svc.levels.get(chat_id, user_id)
@@ -81,7 +84,7 @@ async def profile_view(svc: Services, bot, chat_id: int, user_id: int, name: str
         from zhoo.systems import market
         w = await market.net_worth(svc, chat_id, user_id)
         planets = await svc.db.fetchval("SELECT COUNT(*) FROM space_planets WHERE chat_id = ? AND owner_id = ?",
-                                        (chat_id, user_id), default=0)
+                                        (GLOBAL, user_id), default=0)
         eco = T.PROFILE_ECONOMY.format(balance=f"{wallet['balance']:,}", worth=f"{w['total']:,}", planets=planets)
         shop_title = economy.title_text(wallet)
         if shop_title:

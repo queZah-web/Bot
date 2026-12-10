@@ -75,10 +75,12 @@ async def group_report(svc: Services, bot, chat, days: int = DAYS) -> str:
 
 async def members_csv(svc: Services, chat_id: int) -> tuple[bytes, int]:
     rows = await svc.db.fetchall(
-        "SELECT m.user_id, u.first_name, u.last_name, u.username, m.rank, m.msg_count, m.xp, m.wins, "
+        "SELECT m.user_id, u.first_name, u.last_name, u.username, m.rank, m.msg_count, "
+        "COALESCE(p.xp, 0) AS xp, COALESCE(p.wins, 0) AS wins, "
         "COALESCE(w.balance, 0) AS balance, m.first_seen FROM group_members m "
         "LEFT JOIN users u ON u.user_id = m.user_id "
-        "LEFT JOIN wallets w ON w.chat_id = m.chat_id AND w.user_id = m.user_id "
+        "LEFT JOIN player_stats p ON p.user_id = m.user_id "
+        "LEFT JOIN wallets w ON w.chat_id = 0 AND w.user_id = m.user_id "
         "WHERE m.chat_id = ? ORDER BY m.msg_count DESC", (chat_id,))
     buf = io.StringIO()
     writer = csv.writer(buf)

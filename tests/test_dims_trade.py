@@ -164,7 +164,7 @@ async def test_barter_full_swap(env):
     await _say(env, ALI, "شراء خاتم 3")
     p = U.planet(1, 7)
     await svc.db.execute("INSERT INTO space_planets (chat_id, galaxy, idx, owner_id, paid, bought_at) VALUES (?, 1, 7, ?, 1, 1)",
-                         (GROUP, SARA))
+                         (0, SARA))
     out = await _say(env, ALI, f"مقايضة خاتم 2 + 1000 مقابل كوكب {p.code}", reply_to=SARA)
     assert "عَـرْض مُـقَـايَـضَـة" in out
     offer_id = next(iter(trade._offers))

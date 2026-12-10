@@ -237,7 +237,7 @@ async def test_rob_rules(env, monkeypatch):
     await _say(env, SARA, "ايداع الكل")
     await svc.db.execute("DELETE FROM bank_cooldowns")
     assert "ما عنده كاش" in await _say(env, ALI, "زرف", reply_to=SARA)
-    await svc.economy.change(GROUP, SARA, 3000, "admin_give")
+    await svc.economy.change(0, SARA, 3000, "admin_give")
     assert "تَـمَّ تَـفْـعِـيـل الـحِـمَـايَـة" in await _say(env, SARA, "حماية")
     assert "عنده حماية" in await _say(env, ALI, "زرف", reply_to=SARA)
     # الفشل = غرامة للمزروف

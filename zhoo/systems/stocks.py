@@ -23,6 +23,7 @@ from zhoo.core.commands import registry
 from zhoo.core.context import CommandContext, Services
 from zhoo.core.fmt import mention
 from zhoo.core.normalize import normalize
+from zhoo.core.scope import global_scope
 from zhoo.repositories.economy import InsufficientFunds
 from zhoo.systems import economy
 
@@ -120,6 +121,7 @@ def _pct(p: float) -> str:
 
 
 # ── المحفظة ─────────────────────────────────────────
+@global_scope
 async def holdings(svc: Services, chat_id: int, user_id: int) -> dict[str, tuple[int, int]]:
     rows = await svc.db.fetchall("SELECT ticker, qty, paid FROM stocks WHERE chat_id = ? AND user_id = ? AND qty > 0",
                                  (chat_id, user_id))
@@ -134,6 +136,7 @@ async def dividends(svc: Services, chat_id: int, user_id: int) -> int:
     return sum(dividend(BY_TICKER[t]) * q for t, (q, _) in (await holdings(svc, chat_id, user_id)).items())
 
 
+@global_scope
 async def buy(svc: Services, chat_id: int, user_id: int, c: Company, qty: int) -> tuple[str, int]:
     have = (await holdings(svc, chat_id, user_id)).get(c.ticker, (0, 0))[0]
     if qty < 1 or have + qty > MAX_SHARES:
@@ -152,6 +155,7 @@ async def buy(svc: Services, chat_id: int, user_id: int, c: Company, qty: int) -
     return "ok", total
 
 
+@global_scope
 async def sell(svc: Services, chat_id: int, user_id: int, c: Company, qty: int) -> tuple[str, tuple[int, int]]:
     have, paid = (await holdings(svc, chat_id, user_id)).get(c.ticker, (0, 0))
     if qty < 1 or qty > have:
@@ -180,6 +184,7 @@ def board_view() -> tuple[str, InlineKeyboardMarkup]:
     return "\n".join(lines), InlineKeyboardMarkup([kb[i:i + 5] for i in range(0, len(kb), 5)])
 
 
+@global_scope
 async def card_view(svc: Services, chat_id: int, user_id: int, c: Company, note: str = "") -> tuple[str, InlineKeyboardMarkup]:
     h = history(c, 24)
     mine = (await holdings(svc, chat_id, user_id)).get(c.ticker, (0, 0))

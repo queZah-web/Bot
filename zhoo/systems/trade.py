@@ -25,6 +25,7 @@ from zhoo.core import universe as U
 from zhoo.core.commands import registry
 from zhoo.core.context import CommandContext, Services
 from zhoo.core.fmt import esc, mention
+from zhoo.core.scope import global_scope
 from zhoo.database.db import now
 from zhoo.repositories.economy import InsufficientFunds
 from zhoo.systems import dims, economy, market, space
@@ -133,6 +134,7 @@ async def has_goods(svc: Services, chat_id: int, user_id: int, goods: list[Good]
 
 
 # ── التنفيذ الذري ───────────────────────────────────
+@global_scope
 async def _move(svc: Services, conn, chat_id: int, src: int, dst: int, g: Good) -> None:
     if g.kind == "cash":
         try:

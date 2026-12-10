@@ -599,6 +599,7 @@ PROFILE_RATING = (
     f"{BULLET} التقييم 🌍: {{stars}} <b>{{score}}</b>/10 <i>({{voters}} تقييم بكل المجموعات)</i>\n"
     f"{BULLET} إنسان جميل ✨: <b>{{good}}</b>\n"
     f"{BULLET} إنسان سيئ 👎🏻: <b>{{bad}}</b>\n"
+    "{moral}"
 )
 PROFILE_RATE_HINT = f"{BULLET} <i>قيّمه من الأزرار الجوه 👇</i>"
 RATE_NO_SCORE = "—"
@@ -1862,6 +1863,7 @@ PIC_LIST = (
 # ── بنك زهو 🏦 ─────────────────────────────────────
 BANK_MENU = (
     title("بَـنْـك زَهـو", "🏦") + "\n"
+    "🌍 <i>حسابك واحد بكل المجموعات: فلوسك وأملاكك وكواكبك وأسهمك تمشي وياك وين ما رحت</i>\n"
     f"{LINE}\n"
     f"💳 <b>الحساب</b>\n"
     f"{BULLET} <code>انشاء حساب بنكي</code> ⋅ تفتح حساب وتختار بطاقتك (+500 هدية)\n"
@@ -2899,3 +2901,22 @@ COMPARE_DRAW = "🤝 تعادل ⋅ <b>{n}</b> لكل واحد"
 COMPARE_SELF = "⚖️ رد على عضو ثاني حتى أقارنكم 🌸"
 NAMES = title("سِـجِـلّ الأَسْـمَـاء", "🪪") + "\n{who} ⋅ <b>{n}</b>\n" + LINE + "\n{lines}"
 NAMES_NONE = "🪪 ما عندي أسماء محفوظة لـ {who} بعد."
+
+# ── تقييم الأخلاق 🌿 ⋅ ترتيبي العالمي 🌍 ─────────────────
+MORAL_CARD = (title("الأَخْـلَاق", "🌿") + "\n{who}\n" + LINE
+              + "\n{stars} <b>{score}</b>/5 <i>({n} تقييم بكل المجموعات)</i>\n{label}\n" + LINE
+              + "\n{dist}\n" + LINE + "\n✨ أكثر صفاته: {traits}")
+MORAL_CARD_EMPTY = title("الأَخْـلَاق", "🌿") + "\n{who}\n" + LINE + "\n☆☆☆☆☆ محد قيّم أخلاقه بعد 🌱"
+MORAL_HINT = "👇 <i>اختار النجوم، وبعدها الصفة اللي تميّزه</i>"
+MORAL_LABEL = ("👑 أخلاق عالية", "🌿 خلوق ومحترم", "🙂 أخلاقه زينة", "🌱 يحتاج شوية اهتمام")
+MORAL_LABEL_NONE = "🌱 ماكو تقييم بعد"
+MORAL_NO_TRAITS = "—"
+MORAL_SELF = "🌿 ما ينفع تقيّم أخلاقك بنفسك 🌸"
+MORAL_DONE = "انحفظ تقييمك {stars} 🌿"
+MORAL_TRAIT_DONE = "انحفظت الصفة: {trait}"
+MORAL_STARS_FIRST = "🌿 اختار النجوم أول، وبعدها الصفة."
+MORAL_TOP = title("تُـوب الأَخْـلَاق", "🌿") + "\n" + LINE + "\n{lines}"
+MORAL_TOP_EMPTY = "🌿 بعد ماكو أحد عنده {n} تقييمات أخلاق أو أكثر."
+PROFILE_MORAL = f"{BULLET} الأخلاق 🌿: {{stars}} <b>{{score}}</b>/5 <i>({{n}})</i>\n"
+GLOBAL_RANK = (title("تَـرْتِـيـبِـي الـعَـالَـمِـي", "🌍") + "\n{who}\n" + LINE + "\n{lines}\n" + LINE
+               + "\n<i>🌍 الترتيب بين كل لاعبين زهو بكل المجموعات</i>")

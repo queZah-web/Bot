@@ -137,7 +137,7 @@ async def test_anti_snipe_and_cancel(env):
     await _setup(env, cash=10_000)
     p = U.planet(1, 9)
     await svc.db.execute("INSERT INTO space_planets (chat_id, galaxy, idx, owner_id, paid, bought_at) VALUES (?, 1, 9, ?, 1, 1)",
-                         (GROUP, ALI))
+                         (0, ALI))
     await _say(env, ALI, f"مزاد كوكب {p.code}")
     A._auctions[GROUP].ends = time.time() + 5
     await _say(env, SARA, "زايد 200")

@@ -22,6 +22,7 @@ from zhoo.core.commands import registry
 from zhoo.core.context import CommandContext, Services
 from zhoo.core.fmt import duration, mention
 from zhoo.core.normalize import normalize
+from zhoo.core.scope import global_scope
 from zhoo.repositories.economy import InsufficientFunds
 from zhoo.systems import economy
 
@@ -123,12 +124,14 @@ def daily_income(item: Item) -> int:
     return int(item.base * item.income)
 
 
+@global_scope
 async def holdings(svc: Services, chat_id: int, user_id: int) -> dict[str, tuple[int, int]]:
     rows = await svc.db.fetchall("SELECT item, qty, paid FROM assets WHERE chat_id = ? AND user_id = ? AND qty > 0",
                                  (chat_id, user_id))
     return {r["item"]: (r["qty"], r["paid"]) for r in rows if r["item"] in ITEM_MAP}
 
 
+@global_scope
 async def buy(svc: Services, chat_id: int, user_id: int, item: Item, qty: int) -> tuple[str, int]:
     have = (await holdings(svc, chat_id, user_id)).get(item.key, (0, 0))[0]
     if qty < 1 or have + qty > MAX_QTY:
@@ -146,6 +149,7 @@ async def buy(svc: Services, chat_id: int, user_id: int, item: Item, qty: int) -
     return "ok", balance
 
 
+@global_scope
 async def sell(svc: Services, chat_id: int, user_id: int, item: Item, qty: int) -> tuple[str, int]:
     qty_have, paid = (await holdings(svc, chat_id, user_id)).get(item.key, (0, 0))
     if qty < 1 or qty > qty_have:

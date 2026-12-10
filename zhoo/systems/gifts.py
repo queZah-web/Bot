@@ -12,6 +12,7 @@ from zhoo.core.context import CommandContext, Services
 from zhoo.core.fmt import esc, mention
 from zhoo.core.normalize import normalize
 from zhoo.core.swear import detector
+from zhoo.core.scope import GLOBAL, global_scope
 from zhoo.database.db import now
 from zhoo.repositories.economy import InsufficientFunds
 from zhoo.systems import economy
@@ -92,7 +93,7 @@ async def cmd_gift(cx: CommandContext) -> None:
             await svc.economy.change_in(conn, cx.chat.id, cx.user.id, -gift.price, "gift", gift.key)
             await conn.execute("INSERT INTO gifts (chat_id, from_id, to_id, gift, price, note, created_at) "
                                "VALUES (?, ?, ?, ?, ?, ?, ?)",
-                               (cx.chat.id, cx.user.id, to.id, gift.key, gift.price, note or None, now()))
+                               (GLOBAL, cx.user.id, to.id, gift.key, gift.price, note or None, now()))
     except InsufficientFunds as e:
         await cx.reply(T.NO_FUNDS_TEXT.format(price=f"{gift.price:,}", balance=f"{e.args[0]:,}"))
         return
@@ -104,6 +105,7 @@ async def cmd_gift(cx: CommandContext) -> None:
     await cx.reply(text)
 
 
+@global_scope
 async def received(svc: Services, chat_id: int, user_id: int) -> tuple[int, int, dict[str, int]]:
     rows = await svc.db.fetchall("SELECT gift, COUNT(*) AS n, SUM(price) AS v FROM gifts WHERE chat_id = ? AND to_id = ? "
                                  "GROUP BY gift", (chat_id, user_id))
@@ -122,7 +124,7 @@ async def _show(cx: CommandContext, user_id: int, name: str) -> None:
         return
     items = " ⋅ ".join(f"{GIFT_MAP[k].emoji}×{n}" for k, n in sorted(counts.items(), key=lambda kv: -GIFT_MAP[kv[0]].price))
     top = await svc.db.fetchone("SELECT from_id, SUM(price) AS v FROM gifts WHERE chat_id = ? AND to_id = ? "
-                                "GROUP BY from_id ORDER BY v DESC LIMIT 1", (cx.chat.id, user_id))
+                                "GROUP BY from_id ORDER BY v DESC LIMIT 1", (GLOBAL, user_id))
     u = await svc.users.get(top["from_id"])
     await cx.reply(T.GIFT_BOX.format(who=who, total=total, value=f"{value:,}", items=items,
                                      top=mention(top["from_id"], u.full_name if u else str(top["from_id"]))))
@@ -142,6 +144,7 @@ async def cmd_their(cx: CommandContext) -> None:
     await _show(cx, reply.from_user.id, reply.from_user.full_name)
 
 
+@global_scope
 async def top_text(svc: Services, chat_id: int) -> str:
     rows = await svc.db.fetchall(
         "SELECT g.to_id, SUM(g.price) AS v, COUNT(*) AS n, u.first_name, u.last_name FROM gifts g "

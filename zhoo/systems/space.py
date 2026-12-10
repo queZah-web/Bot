@@ -25,6 +25,7 @@ from zhoo.core.commands import registry
 from zhoo.core.context import CommandContext, Services
 from zhoo.core.fmt import duration, mention
 from zhoo.core.ratelimit import RateLimiter
+from zhoo.core.scope import GLOBAL, global_scope
 from zhoo.data import space_bank as B
 from zhoo.database.db import now
 from zhoo.repositories.economy import InsufficientFunds
@@ -45,11 +46,13 @@ def _n(x: int) -> str:
 
 
 # ── الملكية ─────────────────────────────────────────
+@global_scope
 async def owner_row(svc: Services, chat_id: int, p: U.Planet):
     return await svc.db.fetchone("SELECT * FROM space_planets WHERE chat_id = ? AND galaxy = ? AND idx = ?",
                                  (chat_id, p.galaxy, p.idx))
 
 
+@global_scope
 async def owned_by(svc: Services, chat_id: int, user_id: int) -> list[U.Planet]:
     rows = await svc.db.fetchall("SELECT galaxy, idx FROM space_planets WHERE chat_id = ? AND owner_id = ? "
                                  "ORDER BY bought_at", (chat_id, user_id))
@@ -143,6 +146,7 @@ async def send_planet(bot, svc: Services, chat_id: int, p: U.Planet, reply_to: i
         log.info("ما گدرت أرسل الكوكب: %s", e)
 
 
+@global_scope
 async def galaxy_caption(svc: Services, chat_id: int, g: U.Galaxy) -> str:
     owned = await svc.db.fetchval("SELECT COUNT(*) FROM space_planets WHERE chat_id = ? AND galaxy = ?",
                                   (chat_id, g.num), default=0)
@@ -182,6 +186,7 @@ async def send_galaxy(bot, svc: Services, chat_id: int, g: U.Galaxy, reply_to: i
         log.info("ما گدرت أرسل المجرة: %s", e)
 
 
+@global_scope
 async def universe_view(svc: Services, chat_id: int, user_id: int) -> tuple[str, InlineKeyboardMarkup]:
     owned = await svc.db.fetchval("SELECT COUNT(*) FROM space_planets WHERE chat_id = ?", (chat_id,), default=0)
     mine = await svc.db.fetchval("SELECT COUNT(*) FROM space_planets WHERE chat_id = ? AND owner_id = ?",
@@ -200,6 +205,7 @@ async def universe_view(svc: Services, chat_id: int, user_id: int) -> tuple[str,
 
 
 # ── العمليات ────────────────────────────────────────
+@global_scope
 async def buy(svc: Services, chat_id: int, user_id: int, p: U.Planet) -> tuple[str, int]:
     """يرجع (ok|owned|limit|funds، الرقم المهم)."""
     count = await svc.db.fetchval("SELECT COUNT(*) FROM space_planets WHERE chat_id = ? AND owner_id = ?",
@@ -220,6 +226,7 @@ async def buy(svc: Services, chat_id: int, user_id: int, p: U.Planet) -> tuple[s
     return "ok", balance
 
 
+@global_scope
 async def sell(svc: Services, chat_id: int, user_id: int, p: U.Planet) -> tuple[str, int]:
     price = U.sell_price(p)
     async with svc.db.transaction() as conn:
@@ -232,6 +239,7 @@ async def sell(svc: Services, chat_id: int, user_id: int, p: U.Planet) -> tuple[
     return "ok", price
 
 
+@global_scope
 async def buy_listed(svc: Services, chat_id: int, buyer: int, p: U.Planet) -> tuple[str, int, int | None]:
     row = await owner_row(svc, chat_id, p)
     if row is None or not row["listed"]:
@@ -363,7 +371,7 @@ async def cmd_list(cx: CommandContext) -> None:
         await cx.reply(T.SP_LIST_RANGE.format(hi=_n(U.market_price(p) * LIST_MAX_MULT)))
         return
     n = await cx.services.db.execute("UPDATE space_planets SET listed = ? WHERE chat_id = ? AND galaxy = ? AND idx = ? "
-                                     "AND owner_id = ?", (price, cx.chat.id, p.galaxy, p.idx, cx.user.id))
+                                     "AND owner_id = ?", (price, GLOBAL, p.galaxy, p.idx, cx.user.id))
     if not n:
         await cx.reply(T.SP_NOT_YOURS.format(code=p.code))
         return
@@ -380,7 +388,7 @@ async def cmd_unlist(cx: CommandContext) -> None:
         return
     n = await cx.services.db.execute("UPDATE space_planets SET listed = NULL WHERE chat_id = ? AND galaxy = ? "
                                      "AND idx = ? AND owner_id = ? AND listed IS NOT NULL",
-                                     (cx.chat.id, p.galaxy, p.idx, cx.user.id))
+                                     (GLOBAL, p.galaxy, p.idx, cx.user.id))
     await cx.reply(T.SP_UNLISTED.format(code=p.code) if n else T.SP_NOT_LISTED)
 
 
@@ -437,6 +445,7 @@ async def cmd_sales(cx: CommandContext) -> None:
         await cx.reply(sales_text())
 
 
+@global_scope
 async def market_text(svc: Services, chat_id: int) -> tuple[str, InlineKeyboardMarkup | None]:
     rows = await svc.db.fetchall("SELECT galaxy, idx, owner_id, listed FROM space_planets WHERE chat_id = ? "
                                  "AND listed IS NOT NULL ORDER BY listed LIMIT 15", (chat_id,))
@@ -459,6 +468,7 @@ async def cmd_market(cx: CommandContext) -> None:
         await cx.reply(text, reply_markup=kb)
 
 
+@global_scope
 async def emperors_text(svc: Services, chat_id: int) -> str:
     rows = await svc.db.fetchall("SELECT owner_id, galaxy, idx FROM space_planets WHERE chat_id = ?", (chat_id,))
     totals: dict[int, list[int]] = {}

@@ -14,6 +14,7 @@ from zhoo.core.context import CommandContext, Services
 from zhoo.core.fmt import esc, mention
 from zhoo.core.ranks import Rank
 from zhoo.core.targets import TargetError, resolve_target
+from zhoo.core.scope import GLOBAL
 from zhoo.systems.general import reply_target_error
 
 S = "social"
@@ -62,7 +63,7 @@ async def stats(svc: Services, chat_id: int, user_id: int) -> dict[str, int]:
                                   (chat_id, user_id))
     wallet = await svc.economy.wallet(chat_id, user_id)
     planets = await svc.db.fetchval("SELECT COUNT(*) FROM space_planets WHERE chat_id = ? AND owner_id = ?",
-                                    (chat_id, user_id), default=0)
+                                    (GLOBAL, user_id), default=0)
     gift_count, _, _ = await gifts.received(svc, chat_id, user_id)
     _, _, avg, _ = await svc.ratings.summary(chat_id, user_id)
     return {

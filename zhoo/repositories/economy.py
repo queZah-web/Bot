@@ -1,6 +1,7 @@
 """المحفظة: كل تغيير بالرصيد ذري وينسجل، والرصيد ما يصير سالب أبداً."""
 from __future__ import annotations
 
+from zhoo.core.scope import global_scope
 from zhoo.database.db import Database, now
 
 
@@ -12,6 +13,7 @@ class EconomyRepo:
     def __init__(self, db: Database):
         self.db = db
 
+    @global_scope
     async def wallet(self, chat_id: int, user_id: int):
         row = await self.db.fetchone("SELECT * FROM wallets WHERE chat_id = ? AND user_id = ?", (chat_id, user_id))
         if row is not None:
@@ -19,6 +21,7 @@ class EconomyRepo:
         return {"balance": 0, "total_earned": 0, "streak": 0, "last_daily": None,
                 "title_item": None, "frame_item": None, "custom_title": None}
 
+    @global_scope
     async def _change(self, conn, chat_id: int, user_id: int, amount: int, kind: str, ref: str | None) -> int:
         cur = await conn.execute("SELECT balance FROM wallets WHERE chat_id = ? AND user_id = ?", (chat_id, user_id))
         row = await cur.fetchone()
@@ -36,15 +39,18 @@ class EconomyRepo:
             "VALUES (?, ?, ?, ?, ?, ?, ?)", (chat_id, user_id, amount, kind, ref, new, now()))
         return new
 
+    @global_scope
     async def change_in(self, conn, chat_id: int, user_id: int, amount: int, kind: str, ref: str | None = None) -> int:
         """نفس change بس داخل معاملة مفتوحة (للبنك: إيداع، سحب، زرف)."""
         return await self._change(conn, chat_id, user_id, amount, kind, ref)
 
+    @global_scope
     async def change(self, chat_id: int, user_id: int, amount: int, kind: str, ref: str | None = None) -> int:
         """يضيف (موجب) أو يخصم (سالب). يرفع InsufficientFunds إذا الرصيد ما يكفي."""
         async with self.db.transaction() as conn:
             return await self._change(conn, chat_id, user_id, amount, kind, ref)
 
+    @global_scope
     async def transfer(self, chat_id: int, from_id: int, to_id: int, amount: int, fee: int) -> tuple[int, int]:
         """تحويل بمعاملة وحدة: يا ينجح كله يا ما يصير شي."""
         async with self.db.transaction() as conn:
@@ -52,6 +58,7 @@ class EconomyRepo:
             b = await self._change(conn, chat_id, to_id, amount, "transfer_in", str(from_id))
             return a, b
 
+    @global_scope
     async def buy(self, chat_id: int, user_id: int, item: str, price: int, slot: str,
                   custom_text: str | None = None) -> int:
         """يشتري ويلبس بنفس المعاملة."""
@@ -66,28 +73,34 @@ class EconomyRepo:
                                    (item, chat_id, user_id))
             return new
 
+    @global_scope
     async def owned(self, chat_id: int, user_id: int) -> set[str]:
         rows = await self.db.fetchall("SELECT item FROM inventory WHERE chat_id = ? AND user_id = ?", (chat_id, user_id))
         return {r["item"] for r in rows}
 
+    @global_scope
     async def equip(self, chat_id: int, user_id: int, slot: str, item: str | None) -> None:
         assert slot in ("title_item", "frame_item")
         await self.db.execute(f"UPDATE wallets SET {slot} = ? WHERE chat_id = ? AND user_id = ?", (item, chat_id, user_id))
 
+    @global_scope
     async def set_daily(self, chat_id: int, user_id: int, streak: int, ts: int) -> None:
         await self.db.execute("UPDATE wallets SET streak = ?, last_daily = ? WHERE chat_id = ? AND user_id = ?",
                               (streak, ts, chat_id, user_id))
 
+    @global_scope
     async def sent_since(self, chat_id: int, user_id: int, seconds: int) -> int:
         return -await self.db.fetchval(
             "SELECT COALESCE(SUM(amount), 0) FROM transactions WHERE chat_id = ? AND user_id = ? "
             "AND kind = 'transfer_out' AND created_at > ?", (chat_id, user_id, now() - seconds), default=0)
 
+    @global_scope
     async def history(self, chat_id: int, user_id: int, limit: int = 10):
         return await self.db.fetchall(
             "SELECT * FROM transactions WHERE chat_id = ? AND user_id = ? ORDER BY id DESC LIMIT ?",
             (chat_id, user_id, limit))
 
+    @global_scope
     async def richest(self, chat_id: int, limit: int = 10):
         return await self.db.fetchall(
             "SELECT w.user_id, w.balance + COALESCE(b.balance, 0) AS value, u.first_name, u.last_name FROM wallets w "
@@ -96,6 +109,7 @@ class EconomyRepo:
             "ORDER BY value DESC LIMIT ?", (chat_id, limit))
 
     # ── المهام اليومية ──
+    @global_scope
     async def mission_progress(self, chat_id: int, user_id: int, day: str, key: str, step: int,
                                target: int) -> bool:
         """يزيد التقدم. يرجع True مرة وحدة بس لما تكتمل المهمة."""
@@ -115,6 +129,7 @@ class EconomyRepo:
                 return True
             return False
 
+    @global_scope
     async def missions_of(self, chat_id: int, user_id: int, day: str) -> dict[str, tuple[int, bool]]:
         rows = await self.db.fetchall(
             "SELECT key, progress, done FROM missions WHERE chat_id = ? AND user_id = ? AND day = ?",
