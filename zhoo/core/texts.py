@@ -2956,3 +2956,18 @@ DG_RESET_NO = "↩️ لا، رجوع"
 DG_RESET_DONE = "🧹 انصفّر حساب <code>{id}</code>."
 DG_RESET_CANCELLED = "↩️ انلغى التصفير، وما تغيّر شي."
 DG_ONLY_DEV = "هذا الزر للمطورة بس 💎"
+
+# ── القمر 🌙 ──────────────────────────────────────────
+MOON = (title("الـقَـمَـر الـيَـوْم", "🌙") + "\n" + LINE + "\n"
+        "{emoji} <b>{name}</b> ⋅ {trend}\n"
+        "💡 النور: <b>{pct}%</b>\n{bar}\n"
+        "🗓 عمر القمر: <b>{age}</b> يوم\n" + LINE + "\n"
+        "🌕 البدر الجاي: {full}\n"
+        "🌑 المحاق الجاي: {new}\n" + LINE + "\n"
+        "<i>⏰ بتوقيت بغداد، ومحسوب فلكياً</i>")
+MOON_WHEN = "<b>{day}</b> <code>{date}</code> حوالي <code>{time}</code> ({rel})"
+MOON_TODAY = "اليوم"
+MOON_TOMORROW = "باچر"
+MOON_IN_DAYS = "بعد {n} يوم"
+MOON_WAXING = "يكبر 📈"
+MOON_WANING = "يصغر 📉"

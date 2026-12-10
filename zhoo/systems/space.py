@@ -10,6 +10,7 @@ callback: sp:<فعل>:<مجرة>:<كوكب أو صفحة>
 """
 from __future__ import annotations
 
+import asyncio
 import io
 import logging
 import random
@@ -115,35 +116,62 @@ def planet_keyboard(p: U.Planet, row, price: int) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(kb)
 
 
-async def _photo(key: str, render) -> object:
-    """file_id محفوظ، أو صورة جديدة (bytes)، أو None إذا Pillow مو موجودة."""
+async def _photo(svc: Services, key: str, render) -> object:
+    """رقم الصورة المحفوظ (من الذاكرة أو قاعدة البيانات)، أو صورة جديدة ترتسم بخيط جانبي، أو None إذا الرسم فشل."""
     if key in _photo_cache:
         return _photo_cache[key]
-    data = render()
+    fid = await svc.db.fetchval("SELECT file_id FROM media_cache WHERE key = ?", (key,))
+    if fid:
+        _photo_cache[key] = fid
+        return fid
+    try:
+        data = await asyncio.to_thread(render)
+    except Exception:                                   # الرسم ما لازم يوگف البوت أبداً
+        log.exception("فشل رسم صورة %s", key)
+        return None
     return io.BytesIO(data) if data else None
 
 
-def _remember(key: str, sent) -> None:
+async def _remember(svc: Services, key: str, sent) -> None:
     photo = getattr(sent, "photo", None)
-    if photo:
-        if len(_photo_cache) > 30000:
-            _photo_cache.clear()
-        _photo_cache[key] = photo[-1].file_id
+    if not photo:
+        return
+    fid = photo[-1].file_id
+    if len(_photo_cache) > 30000:
+        _photo_cache.clear()
+    _photo_cache[key] = fid
+    await svc.db.execute("INSERT OR REPLACE INTO media_cache (key, file_id, created_at) VALUES (?, ?, ?)",
+                         (key, fid, now()))
+
+
+async def _forget(svc: Services, key: str) -> None:
+    _photo_cache.pop(key, None)
+    await svc.db.execute("DELETE FROM media_cache WHERE key = ?", (key,))
+
+
+async def _send_card(bot, svc: Services, chat_id: int, key: str, render, caption: str, kb, reply_to) -> None:
+    """يرسل البطاقة بصورتها. إذا الصورة فشلت لأي سبب، تنرسل كنص بدل ما تسكت."""
+    kw = {"reply_to_message_id": reply_to} if reply_to else {}
+    photo = await _photo(svc, key, render)
+    if photo is not None:
+        try:
+            await _remember(svc, key, await bot.send_photo(chat_id, photo, caption=caption, reply_markup=kb, **kw))
+            return
+        except TelegramError as e:
+            log.warning("ما گدرت أرسل صورة %s: %s", key, e)
+            if isinstance(photo, str):                  # رقم قديم ما يشتغل: ننساه حتى ترتسم من جديد المرة الجاية
+                await _forget(svc, key)
+    try:
+        await bot.send_message(chat_id, caption, reply_markup=kb, **kw)
+    except TelegramError as e:
+        log.info("ما گدرت أرسل البطاقة %s: %s", key, e)
 
 
 async def send_planet(bot, svc: Services, chat_id: int, p: U.Planet, reply_to: int | None = None) -> None:
     caption, row = await planet_caption(svc, chat_id, p)
     kb = planet_keyboard(p, row, U.buy_price(p)[0])
-    key = f"p{p.code}"
-    photo = await _photo(key, lambda: space_art.planet_png(p.seed, **U.art_args(p)))
-    kw = {"reply_to_message_id": reply_to} if reply_to else {}
-    try:
-        if photo is None:
-            await bot.send_message(chat_id, caption, reply_markup=kb, **kw)
-        else:
-            _remember(key, await bot.send_photo(chat_id, photo, caption=caption, reply_markup=kb, **kw))
-    except TelegramError as e:
-        log.info("ما گدرت أرسل الكوكب: %s", e)
+    await _send_card(bot, svc, chat_id, f"p{p.code}", lambda: space_art.planet_png(p.seed, **U.art_args(p)),
+                     caption, kb, reply_to)
 
 
 @global_scope
@@ -174,16 +202,8 @@ def galaxy_keyboard(g: U.Galaxy) -> InlineKeyboardMarkup:
 
 async def send_galaxy(bot, svc: Services, chat_id: int, g: U.Galaxy, reply_to: int | None = None) -> None:
     caption = await galaxy_caption(svc, chat_id, g)
-    key = f"g{g.num}"
-    photo = await _photo(key, lambda: space_art.galaxy_png(g.num * 7 + 3, g.color))
-    kw = {"reply_to_message_id": reply_to} if reply_to else {}
-    try:
-        if photo is None:
-            await bot.send_message(chat_id, caption, reply_markup=galaxy_keyboard(g), **kw)
-        else:
-            _remember(key, await bot.send_photo(chat_id, photo, caption=caption, reply_markup=galaxy_keyboard(g), **kw))
-    except TelegramError as e:
-        log.info("ما گدرت أرسل المجرة: %s", e)
+    await _send_card(bot, svc, chat_id, f"g{g.num}", lambda: space_art.galaxy_png(g.num * 7 + 3, g.color),
+                     caption, galaxy_keyboard(g), reply_to)
 
 
 @global_scope

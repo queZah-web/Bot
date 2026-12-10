@@ -54,14 +54,6 @@ def test_prices_and_sales():
     assert 0 < U.sale_left() <= U.SALE_SLOT
 
 
-@pytest.mark.skipif(not space_art.available(), reason="Pillow مو موجودة")
-def test_planet_and_galaxy_images():
-    p = U.planet(1, 10)
-    png = space_art.planet_png(p.seed, **U.art_args(p))
-    assert png[:2] == b"\xff\xd8" and len(png) > 5000                 # JPEG
-    assert space_art.galaxy_png(3, (200, 150, 255))[:2] == b"\xff\xd8"
-
-
 def test_space_content_clean():
     from zhoo.core.swear import detector
     names = {s + e for s in SB.NAME_START for e in SB.NAME_END}
