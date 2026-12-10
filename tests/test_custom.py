@@ -44,7 +44,11 @@ def _reaction(user_id):
 async def test_reaction_lock(env):
     svc, bot, ctx = env
     await _setup(env)
-    assert "تَـمَّ الـقَـفْـل" in await say(env, CREATOR, "قفل الرياكت")
+    out = await say(env, CREATOR, "قفل الرياكت")
+    assert "تَـمَّ الـقَـفْـل" in out and "تيليجرام نفسه يمنع الرياكت" in out     # منع مباشر، مو مسح
+    assert await locks.get_mode(svc, GROUP, "reactions") == "native"
+    perms = await locks._permissions_after(svc, bot, GROUP, "reactions", "native")
+    assert perms.can_react_to_messages is False and perms.can_send_messages is True
     bot.calls.clear()
     await locks.on_reaction(_reaction(ALI), ctx)
     assert ("unreact", 55, ALI) in bot.calls
@@ -53,8 +57,29 @@ async def test_reaction_lock(env):
     await locks.on_reaction(_reaction(SARA), ctx)
     assert bot.calls == []
     await say(env, CREATOR, "فتح الرياكت")
+    assert await locks.get_mode(svc, GROUP, "reactions") is None
+    bot.calls.clear()
     await locks.on_reaction(_reaction(ALI), ctx)
     assert bot.calls == []
+    # بالمسح بس إذا انطلب
+    assert "مسح" in await say(env, CREATOR, "قفل الرياكت بالمسح")
+    assert await locks.get_mode(svc, GROUP, "reactions") == "delete"
+
+
+async def test_upgrade_locks_to_native(env):
+    svc, bot, ctx = env
+    await _setup(env)
+    await say(env, CREATOR, "قفل الصور بالمسح")
+    await say(env, CREATOR, "قفل الملفات بالكتم")
+    await say(env, CREATOR, "قفل الرياكت بالمسح")
+    await say(env, CREATOR, "قفل الملصقات")                        # مشتركة ويه المتحركات: تبقى مثل ما هي
+    out = await say(env, CREATOR, "منع نهائي")
+    assert "الصور" in out and "الملفات" in out and "الرياكت" in out and "الملصقات" not in out
+    for key in ("photos", "files", "reactions"):
+        assert await locks.get_mode(svc, GROUP, key) == "native"
+    assert await locks.get_mode(svc, GROUP, "stickers") == "delete"
+    done, no_rights = await locks.upgrade_to_native(svc, bot, GROUP, CREATOR)
+    assert done == [] and no_rights is False                      # كلشي صاير منع من قبل
 
 
 # ── اختصارات الأوامر ──

@@ -52,8 +52,10 @@ NATIVE_PERMS: dict[str, tuple[str, ...]] = {
     "polls": ("can_send_polls",),
     "gifs": ("can_send_other_messages",),        # تيليجرام يجمع المتحركات والملصقات والانلاين بصلاحية وحدة
     "stickers": ("can_send_other_messages",),
+    "reactions": ("can_react_to_messages",),      # زر الرياكت نفسه يختفي عند الأعضاء
 }
-NATIVE_DEFAULT = frozenset({"photos", "videos", "voice", "audio", "files", "polls"})   # «قفل الصور» = منع مباشر
+# «قفل الصور» و«قفل الرياكت» = منع مباشر من تيليجرام (مو إرسال وبعدين مسح)
+NATIVE_DEFAULT = frozenset({"photos", "videos", "voice", "audio", "files", "polls", "reactions"})
 MEDIA_KEYS = ("photos", "videos", "gifs", "stickers", "voice", "audio", "files", "polls")
 MAX_STRIKES = 3
 LOCK_MUTE = 3600
@@ -129,7 +131,7 @@ LOCKS: tuple[Lock, ...] = (
     Lock("chat", "الدردشة", "💬", ("الشات", "المجموعه"), "lock_chat", "behavior", ("delete",), False),
 )
 LOCKS = tuple(
-    replace(l, modes=(("native",) + MODES_ALL) if l.key in NATIVE_DEFAULT else MODES_ALL + ("native",))
+    replace(l, modes=(("native",) + l.modes) if l.key in NATIVE_DEFAULT else l.modes + ("native",))
     if l.key in NATIVE_PERMS else l for l in LOCKS)
 LOCK_MAP = {l.key: l for l in LOCKS}
 ALL_KEYS = tuple(l.key for l in LOCKS if l.in_all)
@@ -522,7 +524,7 @@ async def cmd_lock(cx: CommandContext) -> None:
         if fallback:
             text += "\n" + T.LOCK_NATIVE_FALLBACK
         if mode == "native":
-            text += "\n" + T.LOCK_NATIVE_NOTE
+            text += "\n" + (T.LOCK_NATIVE_NOTE_REACT if lock.key == "reactions" else T.LOCK_NATIVE_NOTE)
             if lock.key in ("gifs", "stickers"):
                 text += "\n" + T.LOCK_NATIVE_SHARED
         elif lock.key != "chat" and (rights is None or not rights.can_delete_messages):
@@ -541,6 +543,40 @@ async def _media_all(cx: CommandContext, on: bool) -> None:
         return
     actor = mention(cx.user.id, cx.user.full_name)
     await cx.reply((T.MEDIA_LOCKED if on else T.MEDIA_UNLOCKED).format(actor=actor))
+
+
+async def upgrade_to_native(svc: Services, bot, chat_id: int, by: int) -> tuple[list[str], bool]:
+    """كل قفل مقفول بالمسح (أو أي عقوبة) ويقبل المنع: يصير منع مباشر من تيليجرام.
+    المتحركات والملصقات ما تتحول لأن تيليجرام يمنعهن سوا. يرجع (أسماء اللي تحولت، ناقصه صلاحية؟)."""
+    done, no_rights = [], False
+    for key in NATIVE_PERMS:
+        if key in ("gifs", "stickers"):
+            continue
+        mode = await get_mode(svc, chat_id, key)
+        if not mode or mode == "native":
+            continue
+        result = await set_mode(svc, bot, chat_id, key, "native", by)
+        if result == "ok":
+            lock = LOCK_MAP[key]
+            done.append(f"{lock.emoji} {lock.name}")
+        elif result == "no_rights":
+            no_rights = True
+            break
+    return done, no_rights
+
+
+@registry.command("locks_native", ("منع نهائي", "تحويل الاقفال للمنع", "قفل نهائي", "تحويل الأقفال للمنع"), section=S,
+                  min_rank=EDIT_RANK, description="يحوّل الأقفال اللي تمسح بعد الإرسال لمنع مباشر من تيليجرام 🚫",
+                  order=8)
+async def cmd_locks_native(cx: CommandContext) -> None:
+    done, no_rights = await upgrade_to_native(cx.services, cx.bot, cx.chat.id, cx.user.id)
+    if no_rights:
+        await cx.reply(T.LOCK_UPGRADE_NO_RIGHTS)
+    elif not done:
+        await cx.reply(T.LOCK_UPGRADE_NONE)
+    else:
+        await cx.reply(T.LOCK_UPGRADE_DONE.format(items="\n".join(f"{T.BULLET} {x}" for x in done),
+                                                  actor=mention(cx.user.id, cx.user.full_name)))
 
 
 @registry.command("lock_media", ("قفل الوسائط", "قفل الميديا", "منع الوسائط"), section=S, min_rank=EDIT_RANK,

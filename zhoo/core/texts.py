@@ -2101,8 +2101,21 @@ MEDIA_LOCKED = (
     f"{BULLET} بواسطة: {{actor}}"
 )
 MEDIA_UNLOCKED = title("تَـمَّ فَـتْـح الـوَسَـائِـط", "✅") + f"\n{BULLET} رجعت كل الوسائط مسموحة 🌸\n{BULLET} بواسطة: {{actor}}"
-LOCK_NATIVE_FALLBACK = (f"{BULLET} <i>قفلتها بالمسح لأن ما عندي صلاحية «حظر المستخدمين». انطوني ياها "
-                        f"وعيدوا الأمر حتى تيليجرام نفسه يمنعها 🚫</i>")
+LOCK_NATIVE_FALLBACK = (f"⚠️ <b>قفلتها بالمسح مؤقتاً</b>: يگدرون يرسلون وأنا أمسح وراهم، لأن ما عندي صلاحية "
+                        f"<b>«حظر المستخدمين»</b>.\n"
+                        f"{BULLET} حتى يصير <b>منع نهائي</b> من تيليجرام: إعدادات المجموعة ← المشرفين ← زهو ← فعّلوا "
+                        f"«حظر المستخدمين»، وبعدها اكتبوا <code>منع نهائي</code> 🚫")
+LOCK_NATIVE_NOTE_REACT = (f"{BULLET} 🚫 هسه تيليجرام نفسه يمنع الرياكت: الأعضاء ما يگدرون يتفاعلون أبد\n"
+                          f"{BULLET} <i>المشرفين بس يگدرون يتفاعلون (هذا من تيليجرام)</i>")
+LOCK_UPGRADE_DONE = (title("مَـنْـع نِـهَـائِـي", "🚫") + "\n" + LINE + "\n"
+                     "{items}\n" + LINE + "\n"
+                     f"{BULLET} هسه تيليجرام نفسه يمنعها، فالأعضاء ما يگدرون يرسلونها أصلاً\n"
+                     f"{BULLET} بواسطة: {{actor}}")
+LOCK_UPGRADE_NONE = (f"{BULLET} كل الأقفال اللي تقبل المنع صايرة منع نهائي من قبل ✅\n"
+                     f"{BULLET} <i>المتحركات والملصقات تبقى بالمسح لأن تيليجرام يمنعهن سوا. إذا تريد تمنعهن: "
+                     f"<code>قفل الملصقات بالمنع</code></i>")
+LOCK_UPGRADE_NO_RIGHTS = (f"{BULLET} ما گدرت 🌸 أحتاج صلاحية <b>«حظر المستخدمين»</b>:\n"
+                          "إعدادات المجموعة ← المشرفين ← زهو ← فعّلوها، وبعدها عيدوا <code>منع نهائي</code>")
 
 # ── قوائم الرتب بالأزرار ────────────────────────────
 RL_HEADER = title("{plural}", "✨") + " <i>({n})</i>\n" + f"{LINE}"
@@ -3137,3 +3150,34 @@ ROMAN_TO = "🏛 <b>{n}</b> بالروماني = <code>{r}</code>"
 ROMAN_FROM = "🏛 <code>{r}</code> = <b>{n}</b>"
 ROMAN_HOW = (f"{BULLET} اكتب رقم من 1 لـ 3999، أو رقم روماني 🌸\n"
              "مثال: <code>روماني 2026</code> أو <code>روماني MMXXVI</code>")
+
+# ── عني: يوزري واسمي والبايو والبرج ─────────────────────
+WHO_USERNAME = f"{BULLET} يوزر {{who}}: <code>@{{username}}</code>"
+WHO_NO_USERNAME = f"{BULLET} {{who}} ما عنده يوزر 🌸"
+WHO_NAME = (f"{BULLET} اسم {{who}}:\n<code>{{name}}</code>\n"
+            f"{BULLET} عدد الحروف: {{n}}")
+WHO_BIO = title("الـبَـايُـو", "📝") + "\n" + LINE + "\n{who}\n\n{bio}"
+WHO_NO_BIO = f"{BULLET} {{who}} ما كاتب بايو بحسابه 🌸"
+WHO_BIO_HIDDEN = (f"{BULLET} ما گدرت أشوف بايو {{who}} 🌸\n"
+                  f"{BULLET} يمكن مخفي بالخصوصية، أو بعده ما حاچاني بالخاص.")
+DELETE_LINK = (title("حَـذْف الـحِـسَـاب", "🗑") + "\n" + LINE + "\n"
+               f"{BULLET} رابط حذف حساب تيليجرام الرسمي:\nhttps://my.telegram.org/delete\n\n"
+               f"{BULLET} تكتب رقمك، ويوصلك كود داخل تيليجرام.\n"
+               f"⚠️ الحذف نهائي: تروح كل الرسائل والمجموعات والقنوات وما ترجع.\n"
+               f"🤍 إذا تريد راحة بس، تگدر تطلع من الجهاز بدل الحذف.")
+MEMBERS_COUNT = f"{BULLET} عدد أعضاء المجموعة: <b>{{n}}</b> 👥"
+MEMBERS_COUNT_FAIL = f"{BULLET} ما گدرت أجيب العدد هسه، جرّب بعد شوية 🌸"
+FUN_FRIEND = f"{BULLET} نسبة الصداقة بين {{a}} و {{b}}: <b>{{pct}}%</b> 🫶\n{BULLET} {{bar}}"
+FUN_FRIEND_NEED = f"{BULLET} رد على رسالة الشخص حتى أحسب نسبة الصداقة 🫶"
+ADVICE_TEXT = f"{BULLET} نصيحة زهو إلك {{who}}:\n\n{{advice}}"
+HUG_TEXT = "{emoji} {a} حضن {b}"
+ROSE_TEXT = "{emoji} {a} أهدى وردة لـ {b}"
+HUG_NEED = f"{BULLET} رد على رسالة الشخص 🌸"
+HUG_SELF = f"{BULLET} هاي إلك مني 🤍 {{emoji}}"
+ZODIAC_TEXT = (title("الـبُـرْج", "✨") + "\n" + LINE + "\n"
+               "{who}\n"
+               f"{BULLET} البرج: <b>{{sign}}</b> {{symbol}}\n"
+               f"{BULLET} من {{start}} لحد {{end}}\n"
+               f"{BULLET} العنصر: {{element}} {{element_emoji}}")
+ZODIAC_HOW = (f"{BULLET} اكتب يوم وشهر ميلادك، مثل: <code>برجي 12-5</code> 🌸\n"
+              f"{BULLET} أو احفظ عيد ميلادك بـ <code>عيد ميلادي 12-5</code> وبعدها اكتب <code>برجي</code> بس.")
