@@ -925,6 +925,8 @@ TX_KINDS = {
     "daily": "🎁 مكافأة يومية", "mission": "🎯 مهمة", "game": "🎮 فوز بلعبة", "levelup": "📈 ترقية مستوى",
     "transfer_in": "📥 تحويل وارد", "transfer_out": "📤 تحويل صادر", "buy": "🛍 شراء",
     "admin_give": "👑 إضافة من الإدارة", "admin_take": "👑 خصم من الإدارة",
+    "dev_give": "💎 هدية من المطوّرة", "dev_take": "💎 خصم من المطوّرة", "dev_split": "🎉 توزيع من المطوّرة",
+    "dev_reset": "💎 تصفير الحساب", "merge": "🌍 دمج الحسابات", "planet_refund": "🪐 استرجاع سعر كوكب",
     "bank_bonus": "🏦 هدية فتح الحساب", "deposit": "🔐 إيداع بالبنك", "withdraw": "💵 سحب من البنك",
     "interest": "📈 فائدة البنك", "tip": "💵 بخشيش", "treasure": "💰 كنز", "wheel": "🎡 عجلة الحظ",
     "luck": "🎲 حظ", "invest": "📊 استثمار", "speculate": "📉 مضاربة", "shield": "🛡 حماية",
@@ -2920,3 +2922,37 @@ MORAL_TOP_EMPTY = "🌿 بعد ماكو أحد عنده {n} تقييمات أخ�
 PROFILE_MORAL = f"{BULLET} الأخلاق 🌿: {{stars}} <b>{{score}}</b>/5 <i>({{n}})</i>\n"
 GLOBAL_RANK = (title("تَـرْتِـيـبِـي الـعَـالَـمِـي", "🌍") + "\n{who}\n" + LINE + "\n{lines}\n" + LINE
                + "\n<i>🌍 الترتيب بين كل لاعبين زهو بكل المجموعات</i>")
+
+# ── أدوات المطور للاقتصاد 💎 ─────────────────────────
+DG_USAGE = (title("الإِعْـطَـاء", "💎") + "\n" + LINE + "\n"
+            "بالرد أو باليوزر، وبعده الشي:\n"
+            "▫️ <code>اعطاء 5000</code> ⋅ <code>اعطاء 50k</code>\n"
+            "▫️ <code>اعطاء خاتم 3</code> ⋅ <code>اعطاء لامبورغيني</code>\n"
+            "▫️ <code>اعطاء كوكب 2-1250</code>\n"
+            "▫️ <code>اعطاء رماد العنقاء 5</code>\n"
+            "▫️ <code>اعطاء سهم زهو 10</code>\n"
+            "▫️ <code>اعطاء خبرة 500</code> ⋅ <code>اعطاء فوز 10</code>\n"
+            "▫️ تجمعهن بـ +: <code>اعطاء 10000 + خاتم 2 + خبرة 300</code>\n"
+            "▫️ ونفس الشي بـ <code>خصم</code>")
+DG_GIVEN = title("تَـمَّ الإِعْـطَـاء", "💎") + "\n{who}\n" + LINE + "\n{goods}\n" + LINE + "\n💵 كاشه هسه: <b>{cash}</b> 🌸"
+DG_TAKEN = title("تَـمَّ الـخَـصْـم", "💎") + "\n{who}\n" + LINE + "\n{goods}\n" + LINE + "\n💵 كاشه هسه: <b>{cash}</b> 🌸"
+DG_NOT_ENOUGH = "⚠️ ما عنده كفاية من {good} (عنده <b>{have}</b>)، فما تغيّر ولا شي."
+DG_PLANET_TAKEN = "⚠️ هذا الكوكب إله صاحب. اخصميه منه أول، وبعدين اعطيه."
+DG_PLANET_HIS = "🪐 هذا الكوكب أصلاً إله."
+DG_PLANET_NOT_HIS = "⚠️ هذا الكوكب مو إله، فما تغيّر شي."
+DG_BOT = "🤖 البوتات ما عندها حسابات."
+DG_STATEMENT = title("كَـشْـف الـحِـسَـاب", "📒") + "\n{who} ⋅ <code>{id}</code>\n" + LINE + "\n{body}"
+DG_ST_MONEY = "💵 الكاش: <b>{cash}</b> ⋅ 🏦 البنك: <b>{bank}</b>\n💎 الثروة كلها: <b>{worth}</b>"
+DG_ST_STATS = "⭐ الخبرة: <b>{xp}</b> ⋅ 🏆 الفوز: <b>{wins}</b> ⋅ 🔥 السلسلة: <b>{streak}</b>"
+DG_ST_TX = "📒 آخر الحركات:\n"
+DG_SPLIT_USAGE = "🎉 اكتب المبلغ لكل شخص، مثل: <code>توزيع 1000</code>"
+DG_SPLIT_NONE = "🎉 ماكو أحد متفاعل هالأسبوع بالمجموعة."
+DG_SPLIT_DONE = (title("تَـوْزِيـع", "🎉") + "\n" + LINE
+                 + "\nوصل <b>{amount}</b> 🌸 لـ <b>{n}</b> شخص من المتفاعلين هالأسبوع\n💰 المجموع: <b>{total}</b> 🌸")
+DG_RESET_ASK = (title("تَـصْـفِـيـر حِـسَـاب", "⚠️") + "\n{who}\n" + LINE + "\n{body}\n" + LINE
+                + "\n⚠️ راح ينمسح كل هذا وما يرجع. متأكدة؟")
+DG_RESET_YES = "✅ اي، صفّري"
+DG_RESET_NO = "↩️ لا، رجوع"
+DG_RESET_DONE = "🧹 انصفّر حساب <code>{id}</code>."
+DG_RESET_CANCELLED = "↩️ انلغى التصفير، وما تغيّر شي."
+DG_ONLY_DEV = "هذا الزر للمطورة بس 💎"

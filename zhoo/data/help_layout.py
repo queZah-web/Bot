@@ -124,7 +124,7 @@ LAYOUT: dict[str, list[tuple[str, list[str]]]] = {
         ("السوق", ["market", "market_buy", "market_sell", "assets_mine", "passive_income", "net_worth", "describe"]),
         ("البورصة", ["stocks", "stock_card", "stock_buy", "stock_sell", "stock_mine"]),
         ("المزاد والمقايضة", ["auction_start", "auction_bid", "auction_show", "auction_cancel", "barter"]),
-        ("الإدارة", ["eco_give", "eco_take", "economy_on", "economy_off"]),
+        ("الإدارة", ["economy_on", "economy_off"]),
     ],
     "space": [
         ("الكون", ["space_menu", "space_galaxy", "space_planet", "space_explore", "space_sales"]),
@@ -138,6 +138,7 @@ LAYOUT: dict[str, list[tuple[str, list[str]]]] = {
         ("الصيانة والنسخ", ["maint_on", "maint_off", "backup", "restore"]),
         ("الإذاعة والمساعدين", ["broadcast", "helper_add", "helper_remove", "helpers_list", "ai_usage"]),
         ("السب العام", ["dev_swear_add", "dev_swear_remove"]),
+        ("الاقتصاد", ["dev_give", "dev_take", "dev_statement", "dev_split", "dev_reset", "eco_give", "eco_take"]),
     ],
 }
 

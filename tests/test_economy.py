@@ -7,7 +7,7 @@ import pytest
 from zhoo.repositories.economy import InsufficientFunds
 from zhoo.repositories.levels import today
 from zhoo.systems import economy, games
-from tests.test_flow import ALI, CREATOR, GROUP, SARA, env, say  # noqa: F401
+from tests.test_flow import ALI, CREATOR, DEV, GROUP, SARA, env, say  # noqa: F401
 
 
 async def _setup(env):
@@ -158,11 +158,15 @@ async def test_transfer_rules(env):
 
 
 # ── الإدارة ──
-async def test_admin_give_take_needs_owner(env):
+async def test_admin_give_take_needs_developer(env):
+    """الحساب صار عام بكل المجموعات، فالإضافة والخصم صارت للمطور بس (حتى صاحب المجموعة ما يطبع فلوس للكل)."""
     svc = env[0]
     await _setup(env)
-    assert "يحتاج رتبة" in await say(env, ALI, "اضافة زهرات 100", reply_to=SARA)
-    assert "<b>500</b>" in await say(env, CREATOR, "اضافة زهرات 500", reply_to=SARA)
-    assert "<b>0</b>" in await say(env, CREATOR, "خصم زهرات 9999", reply_to=SARA)  # ما ينزل تحت الصفر
+    for who in (ALI, CREATOR):
+        out = await say(env, who, "اضافة زهرات 100", reply_to=SARA)
+        assert out is None or "يحتاج رتبة" in out
+    assert (await svc.economy.wallet(GROUP, SARA))["balance"] == 0
+    assert "<b>500</b>" in await say(env, DEV, "اضافة زهرات 500", reply_to=SARA)
+    assert "<b>0</b>" in await say(env, DEV, "خصم زهرات 9999", reply_to=SARA)  # ما ينزل تحت الصفر
     await say(env, CREATOR, "تعطيل الاقتصاد")
     assert "معطّل" in await say(env, ALI, "محفظتي")

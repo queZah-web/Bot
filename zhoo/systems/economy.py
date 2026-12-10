@@ -397,10 +397,10 @@ async def _give(cx): await _admin_change(cx, True)    # noqa: E704
 async def _take(cx): await _admin_change(cx, False)   # noqa: E704
 
 
-registry.command("eco_give", ("اضافة زهرات", "إضافة زهرات"), section=S, min_rank=ADMIN_RANK, args="text",
-                 usage="بالرد + المبلغ", description="يضيف زهرات لعضو", order=20)(_give)
-registry.command("eco_take", ("خصم زهرات",), section=S, min_rank=ADMIN_RANK, args="text",
-                 usage="بالرد + المبلغ", description="يخصم زهرات من عضو", order=21)(_take)
+registry.command("eco_give", ("اضافة زهرات", "إضافة زهرات"), section="dev", min_rank=Rank.DEVELOPER, args="text",
+                 usage="بالرد + المبلغ", description="يضيف زهرات لعضو (للمطور، لأن الحساب عام بكل المجموعات)", order=20)(_give)
+registry.command("eco_take", ("خصم زهرات",), section="dev", min_rank=Rank.DEVELOPER, args="text",
+                 usage="بالرد + المبلغ", description="يخصم زهرات من عضو (للمطور)", order=21)(_take)
 
 
 def _toggle(on: bool):
