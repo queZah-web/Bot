@@ -150,6 +150,12 @@ async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
         elif kind == "xo" and len(parts) == 3:
             from zhoo.systems import playroom
             await playroom.on_xo_button(q, msg, svc, parts[1], parts[2])
+        elif kind == "hg" and len(parts) == 3:
+            from zhoo.systems import arcade
+            await arcade.on_hangman_button(q, msg, svc, parts[1], parts[2])
+        elif kind == "hr" and len(parts) == 3:
+            from zhoo.systems import arcade
+            await arcade.on_race_button(q, msg, svc, bot, parts[1], parts[2])
         elif kind == "ws" and len(parts) == 2:
             from zhoo.systems import tools
             await tools.on_whisper_button(q, msg, svc, parts[1])

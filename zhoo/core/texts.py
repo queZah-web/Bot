@@ -3181,3 +3181,63 @@ ZODIAC_TEXT = (title("الـبُـرْج", "✨") + "\n" + LINE + "\n"
                f"{BULLET} العنصر: {{element}} {{element_emoji}}")
 ZODIAC_HOW = (f"{BULLET} اكتب يوم وشهر ميلادك، مثل: <code>برجي 12-5</code> 🌸\n"
               f"{BULLET} أو احفظ عيد ميلادك بـ <code>عيد ميلادي 12-5</code> وبعدها اكتب <code>برجي</code> بس.")
+
+# ── المشنقة 🪢 ─────────────────────────────────────
+HG_BOARD = (title("الـمِـشْـنَـقَـة", "🪢") + "\n" + LINE + "\n"
+            f"{BULLET} الفئة: {{category}}\n\n"
+            "<b>{word}</b>\n\n"
+            f"{BULLET} المحاولات: {{lives}}\n"
+            f"{BULLET} حروف غلط: {{used}}\n"
+            "{status}")
+HG_RUNNING = f"{BULLET} اكو مشنقة شغالة هسه، كمّلوها أول 🪢"
+HG_OVER = "هاي اللعبة خلصت 🌸"
+HG_USED = "هذا الحرف انجرب 🌸"
+HG_YES = "✅ صح!"
+HG_NO = "❌ ماكو"
+HG_WIN = ("\n🎉 الكلمة انكشفت! آخر حرف من {who}{prize}\n"
+          f"{BULLET} أكثر من ساعد: {{helpers}}")
+HG_LOSE = "\n💀 خلصت المحاولات! الكلمة طالعة فوگ 🌸"
+
+# ── سباق الخيل 🏇 ──────────────────────────────────
+RACE_LOBBY = (title("سِـبَـاق الـخَـيْـل", "🏇") + "\n" + LINE + "\n"
+              "{bet}\n\n{horses}\n\n"
+              f"{BULLET} اختار حصانك من الأزرار ⋅ اللاعبين: {{n}} (أقل شي {{min}})")
+RACE_BET = f"{BULLET} الرهان: <b>{{bet}}</b> 🌸 لكل واحد، واللي يراهن على الفايز ياخذ الصندوق"
+RACE_FREE = f"{BULLET} سباق مجاني للمتعة 🌸"
+RACE_BTN_START = "🏁 ابدأ السباق"
+RACE_BAD_BET = f"{BULLET} الرهان لازم رقم من 0 لـ {{max}} 🌸 مثال: <code>سباق 500</code>"
+RACE_RUNNING = f"{BULLET} اكو سباق شغال هسه 🏇"
+RACE_CANCELLED = f"{BULLET} السباق انلغى، ما اكتمل العدد 🌸"
+RACE_NEED_CASH = "تحتاج {bet} 🌸 بمحفظتك حتى تدخل"
+RACE_PICKED = "اخترت {horse} 🏇"
+RACE_NO_CASH = f"{BULLET} {{who}} طلعوا من السباق لأن ما عندهم {{bet}} 🌸"
+RACE_TRACK = title("الـسِّـبَـاق", "🏇") + "\n" + LINE + "\n<code>{track}</code>"
+RACE_WIN = (title("الـفَـائِـز", "🏆") + "\n" + LINE + "\n"
+            f"{BULLET} الحصان الفايز: <b>{{horse}}</b>\n"
+            f"{BULLET} الرابحين: {{who}}\n{{prize}}")
+RACE_SHARE = f"{BULLET} كل رابح أخذ <b>{{each}}</b> 🌸 من صندوق {{pot}}"
+RACE_NONE = "محد راهن عليه"
+RACE_NOBODY = (f"{BULLET} فاز <b>{{horse}}</b>، بس محد راهن عليه 🌸\n"
+               f"{BULLET} رجعت الفلوس لكل واحد.")
+
+# ── الوظائف 💼 ─────────────────────────────────────
+JOBS_LIST = (title("الـوَظَـائِـف", "💼") + "\n" + LINE + "\n{jobs}\n\n"
+             f"{BULLET} تختار بـ <code>وظيفة طبيب</code> ⋅ وتداوم بـ <code>اشتغل</code> كل ساعة\n"
+             f"{BULLET} كل ما تداوم أكثر تنفتحلك وظايف أعلى، وراتبك يزيد 1% لكل 10 دوامات")
+JOB_NEED = " ⋅ 🔒 تحتاج {n} دوام"
+JOB_UNKNOWN = f"{BULLET} ما عرفت هاي الوظيفة 🌸 شوف <code>الوظائف</code>"
+JOB_LOCKED = f"{BULLET} {{job}} تحتاج {{need}} دوام، وانت عندك {{works}} 🌸 داوم بوظيفة أبسط أول"
+JOB_TAKEN = (f"{BULLET} مبروك {{who}} 🎉 صرت {{job}}\n"
+             f"{BULLET} الراتب: {{lo}}–{{hi}} 🌸 ⋅ اكتب <code>اشتغل</code> كل ساعة")
+WORK_NO_JOB = f"{BULLET} ما عندك وظيفة بعد 🌸 اختار وحدة من <code>الوظائف</code>"
+WORK_WAIT = f"{BULLET} خلصت دوامك 🌸 الدوام الجاي بعد {{left}}"
+WORK_DONE = (f"{BULLET} {{who}} داوم {{job}} 💼\n"
+             f"{BULLET} الراتب: <b>+{{pay}}</b> 🌸 (زيادة الخبرة {{bonus}}%)\n"
+             f"{BULLET} كاشك: {{cash}} 🌸 ⋅ الدوامات: {{works}}{{unlocked}}")
+WORK_UNLOCKED = "\n🔓 انفتحتلك: {jobs}"
+MY_JOB = (title("وَظِـيـفَـتِـي", "💼") + "\n" + LINE + "\n{who}\n"
+          f"{BULLET} الوظيفة: {{job}}\n"
+          f"{BULLET} الراتب: {{lo}}–{{hi}} 🌸 + {{bonus}}%\n"
+          f"{BULLET} الدوامات: {{works}} ⋅ مجموع الرواتب: {{earned}} 🌸\n{{next}}")
+MY_JOB_NEXT = f"{BULLET} الوظيفة الجاية: {{job}} بعد {{n}} دوام"
+MY_JOB_TOP = f"{BULLET} وصلت لأعلى وظيفة 🚀"
