@@ -99,7 +99,9 @@ async def on_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None
         if in_group and not quiet and msg.sender_chat is None and not user.is_bot and not svc.maintenance:
             await levels.on_message(context, svc, msg, chat, user)       # خبرة الرسائل
             await ai.on_message(svc, msg, chat, user)                    # ذاكرة التلخيص (إذا الذكاء شغّال)
-            from zhoo.systems import suggest
+            from zhoo.systems import notes, suggest
+            if await notes.maybe_hashtag(svc, msg, chat, user):                 # «#القوانين» ← الملاحظة
+                return
             if await suggest.maybe_suggest(svc, context.bot, msg, chat, user):   # «قصدك: حظر؟»
                 return
             if await zhoo_replies.muted(svc, chat.id, user.id):          # «لا تردي عليه»: بلا سوالف

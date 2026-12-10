@@ -129,6 +129,9 @@ async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
         elif kind == "sk" and len(parts) == 4:
             from zhoo.systems import stocks
             await stocks.on_button(q, msg, svc, parts[1], parts[2], parts[3])
+        elif kind == "rb" and len(parts) == 4:
+            from zhoo.systems import notes
+            await notes.on_report_button(q, msg, svc, context.bot, parts[1], parts[2], parts[3])
         elif kind == "ru" and len(parts) == 3:
             from zhoo.systems import playroom
             await playroom.on_roulette_button(q, msg, svc, context.bot, parts[1], parts[2])

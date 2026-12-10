@@ -227,6 +227,12 @@ registry.command("bday_off", ("تعطيل اعياد الميلاد", "تعطي�
                  description="يوقف تهاني أعياد الميلاد")(_bday_toggle(False))
 
 
+def _feb29_moved(today: date) -> bool:
+    """مواليد 29 شباط ينعيدلهم يوم 1 آذار بالسنين اللي ما بيها 29 شباط."""
+    import calendar
+    return today.month == 3 and today.day == 1 and not calendar.isleap(today.year)
+
+
 async def birthday_job(context) -> None:
     """كل يوم الصبح: تهنئة أصحاب أعياد الميلاد بالمجموعات اللي متفاعلين بيها آخر 30 يوم."""
     from zhoo.systems import botstate, economy
@@ -237,8 +243,8 @@ async def birthday_job(context) -> None:
         "SELECT b.user_id, m.chat_id, u.first_name, u.last_name FROM birthdays b "
         "JOIN group_members m ON m.user_id = b.user_id JOIN groups g ON g.chat_id = m.chat_id AND g.is_active = 1 "
         "LEFT JOIN users u ON u.user_id = b.user_id "
-        "WHERE b.month = ? AND b.day = ? AND m.last_seen > ?",
-        (today.month, today.day, int(time.time()) - 30 * 86400))
+        "WHERE ((b.month = ? AND b.day = ?) OR (? AND b.month = 2 AND b.day = 29)) AND m.last_seen > ?",
+        (today.month, today.day, int(_feb29_moved(today)), int(time.time()) - 30 * 86400))
     for r in rows:
         chat_id, uid = r["chat_id"], r["user_id"]
         if await svc.group_settings.get(chat_id, "birthdays_on") == "0" or await botstate.is_quiet(svc, chat_id):

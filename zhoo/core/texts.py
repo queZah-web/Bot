@@ -2837,3 +2837,53 @@ XO_WAIT = "مو دورك، انتظر شوية ⏳"
 XO_TAKEN = "هالمربع مأخوذ 🌸"
 
 JOKE_TITLE = title("نُـكْـتَـة", "😂")
+
+# ── ملاحظات المجموعة 📝 ─────────────────────────────
+NOTE_HOW = (f"{BULLET} شلون تحفظ ملاحظة 🌸\n{BULLET} بالرد على أي رسالة: <code>حفظ ملاحظة القوانين</code>\n"
+            f"{BULLET} أو بالنص: <code>حفظ ملاحظة الرابط https://t.me/...</code>\n"
+            f"{BULLET} <i>الاسم كلمة وحدة (لحد 30 حرف)، والكل يطلبها بـ <code>#الاسم</code></i>")
+NOTE_BAD = f"{BULLET} ما أحفظ هيج كلام 🌸"
+NOTE_LIMIT = f"{BULLET} وصلتوا للحد الأعلى ({{n}} ملاحظة) 🌸 احذفوا شي قديم"
+NOTE_SAVED = "📝 انحفظت الملاحظة ✅ تنطلب بـ <code>#{name}</code>"
+NOTE_UPDATED = "📝 تحدّثت الملاحظة <code>#{name}</code> ✨"
+NOTE_NOT_FOUND = f"{BULLET} ما لگيت ملاحظة بهذا الاسم 🌸 اكتب <code>الملاحظات</code> حتى تشوفها"
+NOTE_DELETED = f"{BULLET} انحذفت الملاحظة ✨"
+NOTES_EMPTY = f"{BULLET} ماكو ملاحظات بعد 🌸 الأدمن يحفظ بـ <code>حفظ ملاحظة الاسم</code>"
+NOTES_LIST = "✦ <b>الملاحظات</b> 📝 <i>({n})</i>\n\n{items}\n\n━━━━━━━━━━━━━━\n💡 اكتب <code>#الاسم</code> حتى تطلع"
+NOTES_CLEARED = f"{BULLET} انمسحت <b>{{n}}</b> ملاحظات 🧹"
+
+# ── البلاغات 🚨 ─────────────────────────────────────
+REPORT_HOW = f"{BULLET} اكتب <code>ابلاغ</code> بالرد على الرسالة المسيئة 🚨 (وتگدر تكتب السبب وياها)"
+REPORT_INVALID = f"{BULLET} ما يصير تبلغ على هذا 🌸"
+REPORT_SLOW = f"{BULLET} انتظر شوية قبل بلاغ ثاني 🌸"
+REPORT_NO_REASON = "ما مكتوب"
+REPORT_SENT = (
+    "✦ <b>بلاغ للإدارة</b> 🚨\n\n"
+    "👤 المُبلِّغ: {reporter}\n"
+    "⚠️ على: {target}\n"
+    "📝 السبب: {reason}\n"
+    "🔗 <a href=\"{link}\">الرسالة</a>\n\n"
+    "🛡 {tags}"
+)
+REPORT_BTN_DELETE = "🗑 حذف الرسالة"
+REPORT_BTN_MUTE = "🔇 كتم ساعة"
+REPORT_BTN_IGNORE = "✅ تجاهل"
+REPORT_DONE_DELETE = "🗑 انحذفت الرسالة ⋅ بواسطة {who}"
+REPORT_DONE_GONE = "🗑 الرسالة محذوفة من قبل ⋅ {who}"
+REPORT_DONE_MUTE = "🔇 انمسحت الرسالة وانكتم صاحبها ساعة ⋅ بواسطة {who}"
+REPORT_DONE_IGNORE = "✅ انتهى البلاغ بدون إجراء ⋅ {who}"
+REPORT_MUTE_REASON = "بلاغ من الأعضاء"
+
+# ── الوقت والتواريخ 🌍 ──────────────────────────────
+CLOCK_CITY = "✦ <b>{city}</b> 🕰\n\n⏰ الساعة: <b>{time}</b>\n📅 {weekday} {day} {month}\n🧭 {diff}"
+CLOCK_SAME = "نفس توقيت بغداد"
+CLOCK_AHEAD = "قدام بغداد بـ {h} ساعة"
+CLOCK_BEHIND = "ورا بغداد بـ {h} ساعة"
+CLOCK_UNKNOWN = f"{BULLET} ما أعرف هالمدينة 🌸 جرب: لندن، دبي، اسطنبول، نيويورك، ديترويت، سيدني، طوكيو..."
+CLOCK_NO_TZ = f"{BULLET} السيرفر ناقصه ملفات المناطق الزمنية 🌸 (حلها: تثبيت المكتبات من requirements.txt)"
+CLOCK_WORLD = "✦ <b>الساعة بالعالم</b> 🌍\n\n{lines}\n\n━━━━━━━━━━━━━━\n💡 <code>الوقت في</code> + أي مدينة"
+COUNTDOWN_HOW = f"{BULLET} اكتب التاريخ 🌸 مثال: <code>كم باقي على 1-1-2027</code> أو <code>كم باقي على 25-12</code>"
+COUNTDOWN_LEFT = ("✦ <b>العد التنازلي</b> ⏳\n\n📅 {when}\n⏳ باقي <b>{days}</b> يوم\n"
+                  "🗓 يعني {weeks} أسبوع و {rest} يوم")
+COUNTDOWN_TODAY = "✦ <b>العد التنازلي</b> ⏳\n\n📅 {when}\n🎉 <b>اليوم!</b>"
+COUNTDOWN_PAST = "✦ <b>العد التنازلي</b> ⏳\n\n📅 {when}\n⌛ صارله <b>{days}</b> يوم من فات"
