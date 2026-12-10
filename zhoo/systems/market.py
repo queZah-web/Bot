@@ -136,7 +136,8 @@ async def buy(svc: Services, chat_id: int, user_id: int, item: Item, qty: int) -
     have = (await holdings(svc, chat_id, user_id)).get(item.key, (0, 0))[0]
     if qty < 1 or have + qty > MAX_QTY:
         return "qty", MAX_QTY
-    total = price(item) * qty
+    from zhoo.systems import perks
+    total = perks.apply(price(item) * qty, (await perks.tier(svc, user_id))[0])
     try:
         async with svc.db.transaction() as conn:
             balance = await svc.economy.change_in(conn, chat_id, user_id, -total, "asset_buy", item.key)
@@ -228,8 +229,10 @@ async def _trade(cx: CommandContext, buying: bool) -> None:
     if buying:
         result, n = await buy(cx.services, cx.chat.id, cx.user.id, item, qty)
         if result == "ok":
+            from zhoo.systems import perks
+            full, pct = price(item) * qty, (await perks.tier(cx.services, cx.user.id))[0]
             await cx.reply(T.MK_BOUGHT.format(who=who, qty=qty, emoji=item.emoji, name=item.name,
-                                              total=_n(price(item) * qty), cash=_n(n)))
+                                              total=_n(perks.apply(full, pct)), cash=_n(n)) + perks.saved_line(full, pct))
         elif result == "qty":
             await cx.reply(T.MK_QTY_BAD.format(n=MAX_QTY))
         else:

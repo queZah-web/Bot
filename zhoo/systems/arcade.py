@@ -68,7 +68,7 @@ def masked(g: Hangman) -> str:
 
 
 def _hg_view(g: Hangman, status: str = "") -> tuple[str, InlineKeyboardMarkup | None]:
-    lives = "❤️" * (HG_LIVES - g.wrong) + "🖤" * g.wrong
+    lives = "🌸" * (HG_LIVES - g.wrong) + "🥀" * g.wrong
     used = " ".join(sorted(g.guessed - word_letters(g.word))) or "—"
     text = T.HG_BOARD.format(category=g.category, word=masked(g), lives=lives, used=used, status=status)
     if g.done:
@@ -89,7 +89,17 @@ async def cmd_hangman(cx: CommandContext) -> None:
     g = Hangman(secrets.token_hex(3), random.choice(A.HANGMAN[category]), category)
     _hangmen[cx.chat.id] = g
     text, kb = _hg_view(g)
-    await cx.reply(text, reply_markup=kb)
+    from zhoo.systems import space
+    key, render = _hg_art(g)
+    await space._send_card(cx.bot, cx.services, cx.chat.id, key, render, text, kb, cx.message.message_id)
+
+
+def _hg_art(g: Hangman):
+    """صورة الوردة حسب الأوراق الباقية (ومحفوظة: كل مرحلة ترتسم مرة وحدة بس)."""
+    from zhoo.core import space_art
+    won = g.done and g.wrong < HG_LIVES
+    left = HG_LIVES - g.wrong
+    return ("hgw" if won else f"hg{left}"), (lambda: space_art.flower_png(left, HG_LIVES, won))
 
 
 async def on_hangman_button(q, msg: Message, svc: Services, gid: str, idx: str) -> None:
@@ -124,7 +134,16 @@ async def on_hangman_button(q, msg: Message, svc: Services, gid: str, idx: str) 
         status = ""
     if g.done and _hangmen.get(msg.chat.id) is g:
         _hangmen.pop(msg.chat.id, None)
-    await _edit(msg, *_hg_view(g, status))
+    text, kb = _hg_view(g, status)
+    if getattr(msg, "photo", None) and letter in letters and not g.done:
+        try:                                                  # الصورة نفسها: نبدّل الكلام بس
+            await msg.edit_caption(caption=text, reply_markup=kb)
+        except BadRequest:
+            pass
+        return
+    from zhoo.systems import space
+    key, render = _hg_art(g)
+    await space._edit_card(svc, msg, key, render, text, kb)
 
 
 # ── سباق الخيل ──────────────────────────────────────
@@ -401,7 +420,9 @@ async def cmd_work(cx: CommandContext) -> None:
         return
     left = await bank.wait_left(svc, cx.chat.id, cx.user.id, "work")
     if left:
-        await cx.reply(T.WORK_WAIT.format(left=duration(left)))
+        from zhoo.systems import perks
+        await cx.reply(T.WORK_WAIT.format(left=duration(left)),
+                       reply_markup=await perks.skip_markup(svc, "work", cx.user.id, left))
         return
     key, name, emoji, lo, hi, _ = JOB_MAP[row["job"]]
     bonus = salary_bonus(row["works"])

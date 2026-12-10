@@ -58,7 +58,7 @@ async def test_hangman_lose(env):
     wrong = [i for i, c in enumerate(A.LETTERS) if c not in "تين"][:G.HG_LIVES]
     for i in wrong:
         await G.on_hangman_button(_q(ALI, alerts), _msg(edits), svc, g.id, str(i))
-    assert "خلصت المحاولات" in edits[-1][0] and "ت ي ن" in edits[-1][0]
+    assert "وگعت كل أوراق" in edits[-1][0] and "ت ي ن" in edits[-1][0]
     await G.on_hangman_button(_q(ALI, alerts), _msg(edits), svc, g.id, "0")
     assert alerts[-1] == G.T.HG_OVER
 
@@ -159,3 +159,15 @@ def test_salary_bonus_and_lookup():
     assert G.find_job("ملك") is None
     needs = [j[5] for j in A.JOBS]
     assert needs == sorted(needs)
+
+
+def test_game_images_decode():
+    from zhoo.core import space_art
+    from tests.test_space_art import _decode
+    for left in range(G.HG_LIVES + 1):
+        w, h, _ = _decode(space_art.flower_png(left, G.HG_LIVES))
+        assert (w, h) == (480, 360)
+    assert space_art.flower_png(6, won=True) != space_art.flower_png(6)
+    for style in space_art.CARD_STYLES:
+        w, h, _ = _decode(space_art.card_png(style, "1234 5678 9012 3456"))
+        assert (w, h) == (640, 404)

@@ -156,6 +156,9 @@ async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
         elif kind == "hr" and len(parts) == 3:
             from zhoo.systems import arcade
             await arcade.on_race_button(q, msg, svc, bot, parts[1], parts[2])
+        elif kind == "tw" and len(parts) == 3:
+            from zhoo.systems import perks
+            await perks.on_skip_button(q, msg, svc, parts[1], parts[2])
         elif kind == "ws" and len(parts) == 2:
             from zhoo.systems import tools
             await tools.on_whisper_button(q, msg, svc, parts[1])

@@ -102,7 +102,9 @@ async def _cooldown(cx: CommandContext, key: str) -> bool:
     """True إذا لازم ينتظر (وتنكتب له المدة)."""
     left = await wait_left(cx.services, cx.chat.id, cx.user.id, key)
     if left:
-        await cx.reply(T.BANK_WAIT.format(what=T.BANK_NAMES[key], left=duration(left)))
+        from zhoo.systems import perks
+        await cx.reply(T.BANK_WAIT.format(what=T.BANK_NAMES[key], left=duration(left)),
+                       reply_markup=await perks.skip_markup(cx.services, key, cx.user.id, left))
         return True
     return False
 
@@ -186,7 +188,16 @@ async def on_card_button(q, msg: Message, svc: Services, uid_raw: str, card: str
 async def cmd_me(cx: CommandContext) -> None:
     acc = await _need_account(cx)
     if acc is not None:
-        await cx.reply(await card_text(cx.services, cx.chat.id, cx.user.id, cx.user.full_name, acc))
+        await _send_card_image(cx, acc, await card_text(cx.services, cx.chat.id, cx.user.id, cx.user.full_name, acc))
+
+
+async def _send_card_image(cx: CommandContext, acc, caption: str) -> None:
+    """البطاقة كصورة بلون نوعها ورقم الحساب، والتفاصيل تحتها."""
+    from zhoo.core import space_art
+    from zhoo.systems import space
+    style, number = acc["card"] or "zhoo", acc["account_no"] or ""
+    await space._send_card(cx.bot, cx.services, cx.chat.id, f"card:{style}:{number}",
+                           lambda: space_art.card_png(style, number), caption, None, cx.message.message_id)
 
 
 @registry.command("bank_their", ("حسابه", "حسابها"), section=S, description="بطاقة عضو ثاني (بالرد)", order=33)
@@ -202,7 +213,7 @@ async def cmd_their(cx: CommandContext) -> None:
     if acc is None:
         await cx.reply(T.BANK_THEY_NO_ACCOUNT.format(mention=mention(who.id, who.full_name)))
         return
-    await cx.reply(await card_text(cx.services, cx.chat.id, who.id, who.full_name, acc))
+    await _send_card_image(cx, acc, await card_text(cx.services, cx.chat.id, who.id, who.full_name, acc))
 
 
 async def _move(cx: CommandContext, deposit: bool) -> None:
@@ -443,14 +454,17 @@ async def cmd_shield(cx: CommandContext) -> None:
     if left:
         await cx.reply(T.BANK_SHIELD_HAVE.format(left=duration(left)))
         return
+    from zhoo.systems import perks
+    pct = (await perks.tier(svc, cx.user.id))[0]
+    price = perks.apply(SHIELD_PRICE, pct)
     try:
-        balance = await svc.economy.change(cx.chat.id, cx.user.id, -SHIELD_PRICE, "shield")
+        balance = await svc.economy.change(cx.chat.id, cx.user.id, -price, "shield")
     except InsufficientFunds as e:
-        await cx.reply(T.NO_FUNDS_TEXT.format(price=SHIELD_PRICE, balance=e.args[0]))
+        await cx.reply(T.NO_FUNDS_TEXT.format(price=_num(price), balance=_num(e.args[0])))
         return
     await set_wait(svc, cx.chat.id, cx.user.id, "shield", SHIELD_SECS)
-    await cx.reply(T.BANK_SHIELD_BOUGHT.format(hours=SHIELD_SECS // 3600, price=_num(SHIELD_PRICE),
-                                               cash=_num(balance)))
+    await cx.reply(T.BANK_SHIELD_BOUGHT.format(hours=SHIELD_SECS // 3600, price=_num(price),
+                                               cash=_num(balance)) + perks.saved_line(SHIELD_PRICE, pct))
 
 
 @registry.command("bank_thieves", ("توب الحرامية", "توب الحراميه", "الحرامية", "الحراميه", "توب الزرف"),

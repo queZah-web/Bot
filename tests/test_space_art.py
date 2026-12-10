@@ -85,11 +85,11 @@ async def test_falls_back_to_text_and_forgets_bad_id(env):
     svc, *_ = env
     space._photo_cache.clear()
     p = U.planet(2, 23)
-    await svc.db.execute("INSERT INTO media_cache (key, file_id, created_at) VALUES (?, 'OLD', 1)", (f"p{p.code}",))
+    await svc.db.execute("INSERT INTO media_cache (key, file_id, created_at) VALUES (?, 'OLD', 1)", (f"v2:p{p.code}",))
     bot = _Bot(fail_photo=True)
     await space.send_planet(bot, svc, GROUP, p)
     assert len(bot.texts) == 1 and p.code in bot.texts[0][0]                # البطاقة وصلت كنص
-    assert await svc.db.fetchval("SELECT COUNT(*) FROM media_cache WHERE key = ?", (f"p{p.code}",)) == 0
+    assert await svc.db.fetchval("SELECT COUNT(*) FROM media_cache WHERE key = ?", (f"v2:p{p.code}",)) == 0
 
 
 async def test_render_crash_still_sends_card(env, monkeypatch):

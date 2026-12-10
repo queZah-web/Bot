@@ -35,6 +35,7 @@ from zhoo.repositories.economy import InsufficientFunds
 from zhoo.systems import economy
 
 log = logging.getLogger(__name__)
+HOLD_SECS = 24 * 3600
 S = "space"
 MAX_PLANETS = 100
 LIST_FEE = 5                 # % من سعر البيع بين اللاعبين
@@ -127,9 +128,17 @@ def page_of(idx: int) -> int:
     return (idx - 1) // PAGE + 1
 
 
+ART_VERSION = "v2:"                                     # يتغير لما يتطور الرسم، حتى تنرسم الصور القديمة من جديد
+
+
+def _vkey(key: str | None) -> str | None:
+    return None if key is None else ART_VERSION + key
+
+
 async def _photo(svc: Services, key: str, render) -> object:
     """رقم الصورة المحفوظ (من الذاكرة أو قاعدة البيانات)، أو صورة جديدة ترتسم بخيط جانبي، أو None إذا الرسم فشل.
     key=None: صورة تتغير كل مرة (مثل الشمس هسه)، فما تنحفظ."""
+    key = _vkey(key)
     if key is None:
         pass
     elif key in _photo_cache:
@@ -148,6 +157,7 @@ async def _photo(svc: Services, key: str, render) -> object:
 
 
 async def _remember(svc: Services, key: str, sent) -> None:
+    key = _vkey(key)
     photo = getattr(sent, "photo", None)
     if not photo or key is None:
         return
@@ -160,6 +170,7 @@ async def _remember(svc: Services, key: str, sent) -> None:
 
 
 async def _forget(svc: Services, key: str) -> None:
+    key = _vkey(key)
     _photo_cache.pop(key, None)
     await svc.db.execute("DELETE FROM media_cache WHERE key = ?", (key,))
 
@@ -199,6 +210,7 @@ async def galaxy_caption(svc: Services, chat_id: int, g: U.Galaxy) -> str:
         T.title(f"مَـجَـرَّة {g.name}", g.emoji), T.LINE,
         f"{T.BULLET} <i>{g.about}</i>",
         T.SP_G_SHAPE.format(shape=g.shape_name, num=g.num, total=len(U.GALAXIES)),
+        T.SP_G_ADDRESS.format(addr=U.galaxy_address(g)),
         T.SP_G_PLANETS.format(n=_n(g.count), owned=owned),
         T.SP_G_MARKET.format(arrow="📈" if f >= 1 else "📉", pct=f"{(f - 1) * 100:+.0f}"),
         T.SP_G_LEVEL.format(mult=g.mult),
@@ -360,8 +372,8 @@ def types_view() -> tuple[str, InlineKeyboardMarkup, str, object]:
         tiles = []
         for k, key in enumerate(kinds):
             t = B.PLANET_TYPES[key]
-            tiles.append(lambda k=k, t=t: space_art.planet_rgb(4242 + k * 101, t[2], rings=t[4] >= 0.3, bands=t[5],
-                                                               craters=t[6], glow=t[3], S=THUMB))
+            tiles.append(lambda k=k, t=t, key=key: space_art.planet_rgb(4242 + k * 101, t[2], rings=t[4] >= 0.3, bands=t[5],
+                                                               craters=t[6], glow=t[3], S=THUMB, kind=key))
         return space_art.sheet_png(tiles, 5, THUMB, [B.PLANET_TYPES[k][3] for k in kinds])
     return "\n".join(lines), kb, f"pt{len(kinds)}", render
 
@@ -393,7 +405,8 @@ async def buy(svc: Services, chat_id: int, user_id: int, p: U.Planet) -> tuple[s
                                   (chat_id, user_id), default=0)
     if count >= MAX_PLANETS:
         return "limit", MAX_PLANETS
-    price, _ = U.buy_price(p)
+    from zhoo.systems import perks
+    price = perks.apply(U.buy_price(p)[0], (await perks.tier(svc, user_id))[0])
     try:
         async with svc.db.transaction() as conn:
             await conn.execute("INSERT INTO space_planets (chat_id, galaxy, idx, owner_id, paid, bought_at) "
@@ -410,6 +423,10 @@ async def buy(svc: Services, chat_id: int, user_id: int, p: U.Planet) -> tuple[s
 @global_scope
 async def sell(svc: Services, chat_id: int, user_id: int, p: U.Planet) -> tuple[str, int]:
     price = U.sell_price(p)
+    row = await svc.db.fetchone("SELECT paid, bought_at FROM space_planets WHERE chat_id = ? AND galaxy = ? AND idx = ? "
+                                "AND owner_id = ?", (chat_id, p.galaxy, p.idx, user_id))
+    if row is not None and row["paid"] and now() - (row["bought_at"] or 0) < HOLD_SECS:
+        price = min(price, row["paid"])           # قبل 24 ساعة ما ينباع بربح (حتى التخفيضات ما تصير ربح مضمون)
     async with svc.db.transaction() as conn:
         cur = await conn.execute("DELETE FROM space_planets WHERE chat_id = ? AND galaxy = ? AND idx = ? AND owner_id = ?",
                                  (chat_id, p.galaxy, p.idx, user_id))
@@ -553,7 +570,10 @@ async def cmd_explore(cx: CommandContext) -> None:
 async def _reply_buy(cx_reply, svc, chat_id, uid, p, name) -> None:
     result, n = await buy(svc, chat_id, uid, p)
     if result == "ok":
-        await cx_reply(T.SP_BOUGHT.format(who=name, name=p.name, code=p.code, cash=_n(n)))
+        from zhoo.systems import perks
+        pct = (await perks.tier(svc, uid))[0]
+        await cx_reply(T.SP_BOUGHT.format(who=name, name=p.name, code=p.code, cash=_n(n))
+                       + perks.saved_line(U.buy_price(p)[0], pct))
     elif result == "owned":
         await cx_reply(T.SP_ALREADY_OWNED.format(code=p.code))
     elif result == "limit":
@@ -804,7 +824,10 @@ async def on_button(q, msg: Message, svc: Services, bot, action: str, g_raw: str
         await q.answer(T.SP_ALERT_BOUGHT)
         row = await owner_row(svc, chat_id, p)
         await _edit_markup(msg, planet_keyboard(p, row, 0))
-        await bot.send_message(chat_id, T.SP_BOUGHT.format(who=who, name=p.name, code=p.code, cash=_n(n)))
+        from zhoo.systems import perks
+        pct = (await perks.tier(svc, uid))[0]
+        await bot.send_message(chat_id, T.SP_BOUGHT.format(who=who, name=p.name, code=p.code, cash=_n(n))
+                               + perks.saved_line(U.buy_price(p)[0], pct))
     elif action == "m":
         result, price, seller = await buy_listed(svc, chat_id, uid, p)
         if result != "ok":

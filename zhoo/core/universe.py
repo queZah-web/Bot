@@ -192,4 +192,12 @@ def random_planet(rnd: random.Random | None = None, gnum: int | None = None) -> 
 
 def art_args(p: Planet) -> dict:
     t = B.PLANET_TYPES[p.kind]
-    return dict(palette=t[2], rings=p.rings, bands=t[5], craters=t[6], glow=t[3])
+    return dict(palette=t[2], rings=p.rings, bands=t[5], craters=t[6], glow=t[3], kind=p.kind, moons=p.moons)
+
+
+SECTORS = ("ألفا", "بيتا", "گاما", "دلتا", "إبسيلون", "زيتا", "إيتا", "ثيتا")
+
+
+def galaxy_address(g: "Galaxy") -> str:
+    """عنوان المجرة بكون زهو: رمز ثابت + قطاع (عنوان لعبة، مو إحداثيات فلكية)."""
+    return f"ZH-{g.num:03d} ⋅ قطاع {SECTORS[(g.num * 5 + len(g.shape)) % len(SECTORS)]}"

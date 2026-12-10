@@ -2363,7 +2363,8 @@ WORTH = (
 # ── تجارة الأبعاد 🌀 ─────────────────────────────────
 DM_HOME_HEAD = title("تِـجَـارَة الأَبْـعَـاد", "🌀")
 DM_HERE = "📍 {who} هسه بـ <b>{dim}</b>\n<i>{about}</i>"
-DM_TRAVELLING = "🚀 {who} مسافر لـ <b>{dest}</b> ⋅ يوصل بعد <b>{left}</b>"
+DM_TRAVELLING = ("🚀 {who} مسافر لـ <b>{dest}</b> ⋅ يوصل بعد <b>{left}</b>\n"
+                 "⏩ <i>تريد توصل هسه؟ اكتب <code>تخطي السفر</code></i>")
 DM_CARGO_LINE = "📦 المخزن: <b>{load}</b> / {cap}"
 DM_HOME_TIP = ("💡 <i>اشتري الموارد بالبعد اللي ينتجها (رخيصة)، سافر، وبيعها بالبعد اللي يطلبها (غالية). "
                "انتبه من قراصنة الأبعاد 🏴‍☠️</i>")
@@ -3186,7 +3187,7 @@ ZODIAC_HOW = (f"{BULLET} اكتب يوم وشهر ميلادك، مثل: <code>�
 HG_BOARD = (title("الـمِـشْـنَـقَـة", "🪢") + "\n" + LINE + "\n"
             f"{BULLET} الفئة: {{category}}\n\n"
             "<b>{word}</b>\n\n"
-            f"{BULLET} المحاولات: {{lives}}\n"
+            f"{BULLET} أوراق الوردة: {{lives}}\n"
             f"{BULLET} حروف غلط: {{used}}\n"
             "{status}")
 HG_RUNNING = f"{BULLET} اكو مشنقة شغالة هسه، كمّلوها أول 🪢"
@@ -3196,7 +3197,7 @@ HG_YES = "✅ صح!"
 HG_NO = "❌ ماكو"
 HG_WIN = ("\n🎉 الكلمة انكشفت! آخر حرف من {who}{prize}\n"
           f"{BULLET} أكثر من ساعد: {{helpers}}")
-HG_LOSE = "\n💀 خلصت المحاولات! الكلمة طالعة فوگ 🌸"
+HG_LOSE = "\n🥀 وگعت كل أوراق الوردة! الكلمة طالعة فوگ 🌸"
 
 # ── سباق الخيل 🏇 ──────────────────────────────────
 RACE_LOBBY = (title("سِـبَـاق الـخَـيْـل", "🏇") + "\n" + LINE + "\n"
@@ -3241,3 +3242,32 @@ MY_JOB = (title("وَظِـيـفَـتِـي", "💼") + "\n" + LINE + "\n{who}
           f"{BULLET} الدوامات: {{works}} ⋅ مجموع الرواتب: {{earned}} 🌸\n{{next}}")
 MY_JOB_NEXT = f"{BULLET} الوظيفة الجاية: {{job}} بعد {{n}} دوام"
 MY_JOB_TOP = f"{BULLET} وصلت لأعلى وظيفة 🚀"
+
+SP_G_ADDRESS = f"{BULLET} 📍 العنوان الكوني: <code>{{addr}}</code>"
+
+# ── الامتيازات: الخصم والتخطي ───────────────────────
+PERK_SAVED = f"\n{BULLET} 💎 وفّرت {{saved}} 🌸 بخصم تقييمك ({{pct}}%)"
+PERK_ACTIVE = f"\n{BULLET} 💎 خصم تقييمك ({{pct}}%) محسوب"
+PERK_CARD = (title("امْـتِـيَـازَاتِـي", "💎") + "\n" + LINE + "\n{who}\n"
+             f"{BULLET} تقييم أخلاقك: ⭐ {{avg}} ({{n}} تقييم)\n{{now}}\n\n"
+             "『 الدرجات 』\n{tiers}\n\n"
+             f"{BULLET} الخصم يشمل: الكواكب، السوق، الحماية، وتخطي الانتظار\n"
+             f"{BULLET} خلي الناس تقيّمك بـ <code>قيم اخلاقه</code> 🌿")
+PERK_NOW = f"{BULLET} درجتك: <b>{{name}}</b> ⋅ خصم <b>{{pct}}%</b> على مشترياتك"
+PERK_NONE = f"{BULLET} بعدك ما وصلت لدرجة خصم 🌸"
+PERK_TIER_ROW = "{mark} {name}: ⭐ {lo}+ ويه {need} تقييمات أو أكثر ⋅ خصم {pct}%"
+SKIP_BTN = "⏩ تخطي الانتظار بـ {cost} 🌸"
+SKIP_BTN_NAMED = "⏩ {what} ⋅ {cost} 🌸"
+SKIP_ROW = f"{BULLET} {{what}}: باقي {{left}} ⋅ التخطي بـ <b>{{cost}}</b> 🌸"
+SKIP_LIST = (title("تَـخَـطِّـي الانْـتِـظَـار", "⏩") + "\n" + LINE + "\n{rows}{disc}\n\n"
+             f"{BULLET} اضغط الزر وتخلص فوراً")
+SKIP_NOTHING = f"{BULLET} ما عندك أي انتظار هسه 🌸"
+SKIP_HOW = (f"{BULLET} شنو تريد تتخطى؟ 🌸\n"
+            "<code>تخطي الدوام</code> ⋅ <code>تخطي الكنز</code> ⋅ <code>تخطي البخشيش</code> ⋅ "
+            "<code>تخطي العجلة</code> ⋅ <code>تخطي السفر</code>\n"
+            f"{BULLET} أو <code>تخطي</code> لحالها حتى تشوف كل انتظاراتك")
+SKIP_DONE = f"{BULLET} ⏩ {{who}} تخطى انتظار {{what}} بـ {{cost}} 🌸\n{BULLET} كاشك: {{cash}} 🌸"
+SKIP_NONE = "ما عندك انتظار على {what} هسه 🌸"
+SKIP_NOT_YOURS = "هذا الزر مو إلك 🌸"
+SKIP_ALERT = "⏩ تم! دفعت {cost} 🌸"
+SKIP_FUNDS = "تحتاج {cost} 🌸 وعندك {cash} 🌸"

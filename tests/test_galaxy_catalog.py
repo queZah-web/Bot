@@ -171,7 +171,7 @@ async def test_buttons_new_messages_and_in_place_edits(env):
     assert [e[0] for e in edits] == ["media", "media", "media", "text"]
     assert "المثلث" in edits[2][1] and "الصفحة <b>5</b>" in edits[1][1]
     # رقم الصورة بعد التعديل ينحفظ حتى المرة الجاية تنرسل فوراً
-    assert await svc.db.fetchval("SELECT file_id FROM media_cache WHERE key = 'pp2:5'") == "F-EDIT"
+    assert await svc.db.fetchval("SELECT file_id FROM media_cache WHERE key = 'v2:pp2:5'") == "F-EDIT"
 
     await space.on_button(q, photo_msg, svc, bot, "P", "99", "1")            # مجرة ما موجودة: ولا شي
     await space.on_button(q, photo_msg, svc, bot, "n", "0", "0")

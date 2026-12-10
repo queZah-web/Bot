@@ -122,6 +122,7 @@ LAYOUT: dict[str, list[tuple[str, list[str]]]] = {
                    "bank_withdraw", "bank_interest"]),
         ("الكسب", ["bank_tip", "bank_treasure", "bank_wheel"]),
         ("الوظائف", ["jobs", "job_take", "work", "my_job"]),
+        ("الامتيازات", ["my_discount", "skip_wait"]),
         ("المخاطرة", ["bank_luck", "bank_invest", "bank_speculate"]),
         ("الزرف", ["bank_rob", "bank_shield", "bank_thieves"]),
         ("السوق", ["market", "market_buy", "market_sell", "assets_mine", "passive_income", "net_worth", "describe"]),
