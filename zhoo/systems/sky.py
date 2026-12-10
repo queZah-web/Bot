@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
-from zhoo.core import moon, sun, units
+from zhoo.core import geo, moon, sun, units
 from zhoo.core import space_art
 from zhoo.core import texts as T
 from zhoo.core.commands import registry
@@ -315,3 +315,128 @@ def units_text(raw: str) -> str:
                   description="تحويل الطول والوزن والحرارة والمساحة والسرعة… بدقة 📏", where="any", order=63)
 async def cmd_units(cx: CommandContext) -> None:
     await cx.reply(units_text(cx.raw_args or ""))
+
+
+
+# ── القبلة 🕋 ─────────────────────────────────────────
+def find_city(text: str) -> tuple | None:
+    key = normalize((text or "").replace("في ", "").strip())
+    if not key:
+        return None
+    return SUN_CITIES.get(key) or (SUN_CITIES.get(key[1:]) if key[:1] in ("ب", "و", "ل") else None)
+
+
+def qibla_view(city: tuple) -> tuple[str, object] | None:
+    shown, lat, lon, _ = city
+    km = geo.distance_km((lat, lon), geo.KAABA)
+    if km < 15:
+        return None
+    deg = geo.qibla((lat, lon))
+    text = T.QIBLA.format(city=shown, deg=f"{deg:.1f}", dir=T.DIRECTIONS[geo.compass_index(deg)], km=f"{km:,.0f}")
+    return text, (lambda: space_art.compass_png(deg))
+
+
+@registry.command("qibla", ("القبلة", "القبله", "اتجاه القبلة", "اتجاه القبله"), section="space", args="text",
+                  usage="المدينة (اختياري، بغداد إذا ما كتبت)",
+                  description="اتجاه القبلة بالدرجة لأي مدينة، ويه صورة بوصلة 🕋", where="any", order=45)
+async def cmd_qibla(cx: CommandContext) -> None:
+    from zhoo.systems import space
+    city = find_city(cx.raw_args or "بغداد")
+    if city is None:
+        await cx.reply(T.QIBLA_UNKNOWN)
+        return
+    view = qibla_view(city)
+    if view is None:
+        await cx.reply(T.QIBLA_IN_MECCA)
+        return
+    text, render = view
+    key = f"qibla{round(geo.qibla(city[1:3]) * 2)}"           # كل نص درجة إلها صورة وحدة تنحفظ
+    await space._send_card(cx.bot, cx.services, cx.chat.id, key, render, text, None, cx.message.message_id)
+
+
+# ── المسافة بين مدينتين 📏 ─────────────────────────────
+def parse_two_cities(raw: str) -> tuple[tuple, tuple] | None:
+    words = [w for w in (raw or "").replace("-", " ").replace("←", " ").split() if w not in ("بين", "و", "الى", "إلى", "لـ", "ل")]
+    for i in range(1, len(words)):
+        a, b = find_city(" ".join(words[:i])), find_city(" ".join(words[i:]))
+        if a and b:
+            return a, b
+    return None
+
+
+def _tz_diff(a: tuple, b: tuple, now: datetime) -> str:
+    from zoneinfo import ZoneInfo
+    oa = now.astimezone(ZoneInfo(a[3])).utcoffset()
+    ob = now.astimezone(ZoneInfo(b[3])).utcoffset()
+    diff = (ob - oa).total_seconds() / 60
+    if diff == 0:
+        return T.DISTANCE_TZ_SAME
+    an, bn = a[0].split(" ", 1)[-1], b[0].split(" ", 1)[-1]
+    return (T.DISTANCE_TZ_AHEAD if diff > 0 else T.DISTANCE_TZ_BEHIND).format(a=an, b=bn, h=_hm(abs(diff)))
+
+
+def distance_text(a: tuple, b: tuple, now: datetime) -> str:
+    pa, pb = (a[1], a[2]), (b[1], b[2])
+    km = geo.distance_km(pa, pb)
+    deg = geo.bearing(pa, pb)
+    return T.DISTANCE.format(a=a[0], b=b[0], a_name=a[0].split(" ", 1)[-1], km=f"{km:,.0f}",
+                             mi=f"{km / 1.609344:,.0f}", deg=f"{deg:.0f}", dir=T.DIRECTIONS[geo.compass_index(deg)],
+                             tz=_tz_diff(a, b, now), light=f"{km / geo.LIGHT_KM_S * 1000:.1f}")
+
+
+@registry.command("distance", ("المسافة بين", "المسافه بين", "المسافة", "المسافه", "كم المسافة بين"), section="space",
+                  args="text", usage="مدينتين", description="المسافة الحقيقية والاتجاه وفرق الوقت بين أي مدينتين 📏",
+                  where="any", order=46)
+async def cmd_distance(cx: CommandContext) -> None:
+    pair = parse_two_cities(cx.raw_args)
+    if pair is None:
+        await cx.reply(T.DISTANCE_HOW)
+        return
+    a, b = pair
+    if a[0] == b[0]:
+        await cx.reply(T.DISTANCE_SAME)
+        return
+    try:
+        text = distance_text(a, b, datetime.now(timezone.utc))
+    except Exception:                                  # قاعدة المناطق الزمنية ما موجودة بالسيرفر
+        await cx.reply(T.SUN_NO_TZ)
+        return
+    await cx.reply(text)
+
+
+# ── الأرقام الرومانية 🏛 ────────────────────────────────
+_ROMAN = ((1000, "M"), (900, "CM"), (500, "D"), (400, "CD"), (100, "C"), (90, "XC"), (50, "L"), (40, "XL"),
+          (10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I"))
+
+
+def to_roman(n: int) -> str:
+    out = []
+    for v, sym in _ROMAN:
+        while n >= v:
+            out.append(sym)
+            n -= v
+    return "".join(out)
+
+
+def from_roman(s: str) -> int | None:
+    """يقبل بس الصيغة الصحيحة (IV مو IIII)، حتى النتيجة تكون مضبوطة."""
+    s = s.upper().strip()
+    if not s or any(ch not in "MDCLXVI" for ch in s):
+        return None
+    vals = {"M": 1000, "D": 500, "C": 100, "L": 50, "X": 10, "V": 5, "I": 1}
+    total = 0
+    for i, ch in enumerate(s):
+        v = vals[ch]
+        total += -v if i + 1 < len(s) and vals[s[i + 1]] > v else v
+    return total if 1 <= total <= 3999 and to_roman(total) == s else None
+
+
+@registry.command("roman", ("روماني", "رقم روماني", "ارقام رومانية", "الأرقام الرومانية"), section="group", args="text",
+                  usage="رقم أو رقم روماني", description="تحويل الأرقام للروماني وبالعكس 🏛", where="any", order=64)
+async def cmd_roman(cx: CommandContext) -> None:
+    raw = (cx.raw_args or "").strip().translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")).replace(",", "")
+    if raw.isdigit() and 1 <= int(raw) <= 3999:
+        await cx.reply(T.ROMAN_TO.format(n=f"{int(raw):,}", r=to_roman(int(raw))))
+        return
+    n = from_roman(raw)
+    await cx.reply(T.ROMAN_FROM.format(r=raw.upper(), n=f"{n:,}") if n else T.ROMAN_HOW)

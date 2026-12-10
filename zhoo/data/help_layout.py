@@ -60,7 +60,7 @@ LAYOUT: dict[str, list[tuple[str, list[str]]]] = {
         ("التثبيت", ["pin", "unpin", "unpin_all"]),
         ("حالة زهو", ["bot_pause", "bot_resume", "bot_disable", "bot_enable", "greet_off", "greet_on"]),
         ("قناة السجل", ["log_set", "log_show", "log_clear"]),
-        ("أدوات", ["mention_all", "mention_stop", "calc", "units", "age", "reverse", "count_chars", "azkar_now", "kickme"]),
+        ("أدوات", ["mention_all", "mention_stop", "calc", "units", "roman", "age", "reverse", "count_chars", "azkar_now", "kickme"]),
         ("الوقت", ["time", "date", "world_time", "world_clock", "countdown"]),
         ("التحميل", ["youtube", "tiktok", "soundcloud"]),
     ],
@@ -132,7 +132,8 @@ LAYOUT: dict[str, list[tuple[str, list[str]]]] = {
         ("البيع والشراء", ["space_buy", "space_sell", "space_list", "space_unlist", "space_market"]),
         ("الإمبراطورية", ["space_mine", "space_theirs", "space_emperors"]),
         ("الأبعاد", ["dims", "dims_market", "dims_travel", "dims_cargo", "dims_upgrade"]),
-        ("السماء والمعلومات", ["moon", "sun", "solar_system", "planet_age", "planet_weight", "cosmic_fact"]),
+        ("السماء والمعلومات", ["moon", "sun", "qibla", "distance", "solar_system", "planet_age", "planet_weight",
+                               "cosmic_fact"]),
     ],
     "dev": [
         ("المركز", ["owner_panel", "health", "audit", "my_groups", "global_report"]),

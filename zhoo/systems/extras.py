@@ -264,9 +264,24 @@ async def cmd_time(cx: CommandContext) -> None:
 @registry.command("date", ("التاريخ", "تاريخ اليوم"), section=S_GROUP, description="تاريخ اليوم", where="any",
                   order=61)
 async def cmd_date(cx: CommandContext) -> None:
-    now = datetime.now(BAGHDAD)
-    await cx.reply(T.DATE_TEXT.format(weekday=WEEKDAYS[now.weekday()], day=now.day, month=MONTHS[now.month - 1],
-                                      year=now.year))
+    await cx.reply(date_text(datetime.now(BAGHDAD).date()))
+
+
+def date_text(d) -> str:
+    """تاريخ اليوم بالتفصيل: رقم اليوم بالسنة، رقم الأسبوع (ISO)، الباقي على السنة الجديدة، ونسبة اللي مضى."""
+    import calendar
+    from datetime import date as _date
+    from zhoo.systems.sky import counted
+    ydays = 366 if calendar.isleap(d.year) else 365
+    doy = d.timetuple().tm_yday
+    left = (_date(d.year + 1, 1, 1) - d).days
+    pct = doy / ydays * 100
+    filled = round(pct / 10)
+    return T.DATE_FULL.format(weekday=WEEKDAYS[d.weekday()], day=d.day, month=MONTHS[d.month - 1], year=d.year,
+                              iso=d.strftime("%d-%m-%Y"), doy=doy, ydays=ydays, week=d.isocalendar()[1],
+                              left=counted(left, T.DAYS_FORMS), pct=f"{pct:.1f}",
+                              bar="▰" * filled + "▱" * (10 - filled),
+                              leap=T.DATE_LEAP if calendar.isleap(d.year) else T.DATE_NOT_LEAP)
 
 
 _OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv,

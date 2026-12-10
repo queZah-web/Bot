@@ -590,3 +590,107 @@ def sun_png(curve: list[float], now_i: int, rise_i: int | None, set_i: int | Non
             elif d < 46:
                 put(x, y, (255, 205, 110), ((46 - d) / 35) ** 2 * 0.55 * bright)
     return encode_png(W, H, pix)
+
+
+# ── البوصلة: اتجاه القبلة ─────────────────────────────
+def compass_png(bearing: float) -> bytes:
+    """بوصلة بشمال أحمر، وسهم ذهبي باتجاه القبلة، والكعبة برأس السهم، والدرجة بالنص."""
+    W = 360
+    c = W / 2
+    pix = bytearray(W * W * 3)
+
+    def put(x, y, col, a=1.0):
+        if 0 <= x < W and 0 <= y < W:
+            i = (y * W + x) * 3
+            pix[i] = _clip(pix[i] * (1 - a) + col[0] * a)
+            pix[i + 1] = _clip(pix[i + 1] * (1 - a) + col[1] * a)
+            pix[i + 2] = _clip(pix[i + 2] * (1 - a) + col[2] * a)
+
+    for y in range(W):
+        for x in range(W):
+            d = math.hypot(x - c, y - c) / c
+            v = max(0.0, 1 - d * 0.8)
+            put(x, y, (14 + 22 * v, 18 + 26 * v, 34 + 40 * v))
+    R = 150
+    # الحلقة
+    for y in range(W):
+        for x in range(W):
+            d = math.hypot(x - c, y - c)
+            if abs(d - R) < 2.2:
+                put(x, y, (215, 200, 170), 1 - abs(d - R) / 2.2)
+            elif d < R - 2:
+                put(x, y, (30, 36, 62), 0.35)
+
+    def ray(deg, r0, r1, col, width=1.0, a=1.0):
+        t = math.radians(deg)
+        dx, dy = math.sin(t), -math.cos(t)
+        steps = int((r1 - r0) * 2) + 1
+        for k in range(steps):
+            r = r0 + (r1 - r0) * k / max(1, steps - 1)
+            x0, y0 = c + dx * r, c + dy * r
+            w = int(math.ceil(width))
+            for oy in range(-w, w + 1):
+                for ox in range(-w, w + 1):
+                    if ox * ox + oy * oy <= width * width:
+                        put(int(x0 + ox), int(y0 + oy), col, a)
+
+    for deg in range(0, 360, 10):                       # التدريجات
+        long_ = deg % 90 == 0
+        mid = deg % 30 == 0
+        ray(deg, R - (18 if long_ else 12 if mid else 7), R - 3, (225, 215, 195), 1.2 if long_ else 0.6,
+            0.95 if mid else 0.6)
+
+    def tri(deg, r_tip, r_base, half, col):
+        t = math.radians(deg)
+        tip = (c + math.sin(t) * r_tip, c - math.cos(t) * r_tip)
+        bl = (c + math.sin(t - half) * r_base, c - math.cos(t - half) * r_base)
+        br = (c + math.sin(t + half) * r_base, c - math.cos(t + half) * r_base)
+        xs, ys = [p[0] for p in (tip, bl, br)], [p[1] for p in (tip, bl, br)]
+        for y in range(int(min(ys)), int(max(ys)) + 2):
+            for x in range(int(min(xs)), int(max(xs)) + 2):
+                s1 = (bl[0] - tip[0]) * (y - tip[1]) - (bl[1] - tip[1]) * (x - tip[0])
+                s2 = (br[0] - bl[0]) * (y - bl[1]) - (br[1] - bl[1]) * (x - bl[0])
+                s3 = (tip[0] - br[0]) * (y - br[1]) - (tip[1] - br[1]) * (x - br[0])
+                if (s1 >= 0 and s2 >= 0 and s3 >= 0) or (s1 <= 0 and s2 <= 0 and s3 <= 0):
+                    put(x, y, col)
+
+    tri(0, R + 16, R + 2, 0.07, (235, 70, 70))           # الشمال
+    for deg in (90, 180, 270):
+        tri(deg, R + 12, R + 2, 0.05, (200, 200, 215))
+    # سهم القبلة
+    ray(bearing, 0, R - 40, (240, 195, 90), 3.0)
+    ray(bearing + 180, 0, 34, (150, 140, 120), 2.0, 0.8)
+    tri(bearing, R - 22, R - 46, 0.12, (250, 205, 100))
+    # الكعبة برأس السهم
+    t = math.radians(bearing)
+    kx, ky = c + math.sin(t) * (R - 4), c - math.cos(t) * (R - 4)
+    for y in range(int(ky) - 11, int(ky) + 12):
+        for x in range(int(kx) - 11, int(kx) + 12):
+            if abs(x - kx) <= 10 and abs(y - ky) <= 10:
+                band = -5 <= y - ky <= -2
+                put(x, y, (220, 175, 70) if band else (12, 12, 14))
+                if abs(x - kx) > 9 or abs(y - ky) > 9:
+                    put(x, y, (220, 175, 70))
+    # النص
+    for y in range(int(c) - 9, int(c) + 10):
+        for x in range(int(c) - 9, int(c) + 10):
+            if (x - c) ** 2 + (y - c) ** 2 <= 64:
+                put(x, y, (250, 225, 160))
+    label = str(int(round(bearing)) % 360)
+    k = 3
+    width = len(label) * 4 * k
+    x0, y0 = int(c - width / 2), int(c + 36)
+    for n, ch in enumerate(label):
+        for ry, rowbits in enumerate(_DIGITS[ch]):
+            for rx, bit in enumerate(rowbits):
+                if bit == "1":
+                    for yy in range(k):
+                        for xx in range(k):
+                            put(x0 + n * 4 * k + rx * k + xx, y0 + ry * k + yy, (245, 235, 215))
+    dx = x0 + width + 2                                   # علامة الدرجة °
+    for y in range(y0 - 1, y0 + 6):
+        for x in range(dx, dx + 7):
+            d = math.hypot(x - dx - 3, y - y0 - 2)
+            if 1.6 < d < 3.2:
+                put(x, y, (245, 235, 215))
+    return encode_png(W, W, pix)
