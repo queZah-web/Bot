@@ -3,7 +3,7 @@
 تيليجرام ما يگول للبوتات منو قرا الرسالة، فزهو تعتبر العضو «شاف الترحيب» لما:
   ١) يكتب أي شي بالمجموعة، أو
   ٢) يضغط زر «🌸 شكراً زهو» اللي تحت ترحيبه.
-بعدها الترحيب ينحذف بعد 30 ثانية. وإذا ما تفاعل، يبقى الترحيب لحد ما يتفاعل.
+بعدها الترحيب ينحذف بعد 30 ثانية، أو فوراً بوضع «حذف الترحيب فوراً». وإذا ما تفاعل، يبقى الترحيب لحد ما يتفاعل.
 """
 from __future__ import annotations
 
@@ -27,7 +27,12 @@ _tasks: set[asyncio.Task] = set()
 
 
 async def enabled(svc: Services, chat_id: int) -> bool:
-    return (await svc.group_settings.get(chat_id, "welcome_autodel")) == "1"
+    return (await svc.group_settings.get(chat_id, "welcome_autodel")) in ("1", "now")
+
+
+async def delay_for(svc: Services, chat_id: int) -> int:
+    """«now»: ينحذف أول ما صاحبه يكتب ⋅ غيرها: بعد 30 ثانية."""
+    return 0 if (await svc.group_settings.get(chat_id, "welcome_autodel")) == "now" else DELAY
 
 
 def button(user_id: int) -> InlineKeyboardButton:
@@ -67,6 +72,11 @@ async def _delete_later(bot, chat_id: int, message_id: int, delay: float) -> Non
 
 
 def _schedule(bot, chat_id: int, message_id: int, delay: float = DELAY) -> None:
+    if delay <= 0:
+        task = asyncio.create_task(_delete_later(bot, chat_id, message_id, 0))
+        _tasks.add(task)
+        task.add_done_callback(_tasks.discard)
+        return
     task = asyncio.create_task(_delete_later(bot, chat_id, message_id, delay))
     _tasks.add(task)
     task.add_done_callback(_tasks.discard)
@@ -79,7 +89,7 @@ async def seen(svc: Services, bot, chat_id: int, user_id: int) -> bool:
     if mid is None:
         return False
     await svc.db.execute("DELETE FROM welcome_seen WHERE chat_id = ? AND user_id = ?", (chat_id, user_id))
-    _schedule(bot, chat_id, mid)
+    _schedule(bot, chat_id, mid, await delay_for(svc, chat_id))
     return True
 
 
@@ -95,22 +105,27 @@ async def on_button(q, msg: Message, svc: Services, bot, uid_raw: str) -> None:
     if not uid_raw.isdigit() or int(uid_raw) != q.from_user.id:
         await q.answer(T.WSEEN_NOT_YOURS, show_alert=True)
         return
+    delay = await delay_for(svc, msg.chat.id)
     if not await seen(svc, bot, msg.chat.id, q.from_user.id):
-        _schedule(bot, msg.chat.id, msg.message_id)          # (بعد إعادة تشغيل) نحذف نفس الرسالة
-    await q.answer(T.WSEEN_THANKS.format(n=DELAY))
+        _schedule(bot, msg.chat.id, msg.message_id, delay)   # (بعد إعادة تشغيل) نحذف نفس الرسالة
+    await q.answer(T.WSEEN_THANKS.format(n=delay) if delay else T.WSEEN_THANKS_NOW)
 
 
-def _toggle(on: bool):
+def _toggle(value: str):
     async def handler(cx: CommandContext) -> None:
-        await cx.services.group_settings.set(cx.chat.id, "welcome_autodel", "1" if on else "0", cx.user.id)
+        await cx.services.group_settings.set(cx.chat.id, "welcome_autodel", value, cx.user.id)
         await cx.services.audit.log("setting", chat_id=cx.chat.id, actor_id=cx.user.id,
-                                    details={"key": "welcome_autodel", "value": on})
-        await cx.reply(T.WSEEN_ON.format(n=DELAY) if on else T.WSEEN_OFF)
+                                    details={"key": "welcome_autodel", "value": value})
+        await cx.reply({"1": T.WSEEN_ON.format(n=DELAY), "now": T.WSEEN_ON_NOW}.get(value, T.WSEEN_OFF))
     return handler
 
 
 registry.command("welcome_autodel_on", ("تفعيل حذف الترحيب", "تفعيل مسح الترحيب"), section="welcome",
                  min_rank=Rank.MANAGER, description="الترحيب ينحذف بعد 30 ثانية من ما يشوفه صاحبه 👀",
-                 order=42)(_toggle(True))
+                 order=42)(_toggle("1"))
+registry.command("welcome_autodel_now", ("حذف الترحيب فورا", "حذف الترحيب فوراً", "تفعيل حذف الترحيب فورا",
+                                         "تفعيل حذف الترحيب فوراً", "حذف الترحيب عند الكتابة"),
+                 section="welcome", min_rank=Rank.MANAGER,
+                 description="الترحيب ينحذف أول ما صاحبه يكتب رسالة (بدون انتظار) ⚡", order=43)(_toggle("now"))
 registry.command("welcome_autodel_off", ("تعطيل حذف الترحيب", "تعطيل مسح الترحيب"), section="welcome",
-                 min_rank=Rank.MANAGER, description="الترحيب يبقى وما ينحذف", order=43)(_toggle(False))
+                 min_rank=Rank.MANAGER, description="الترحيب يبقى وما ينحذف", order=44)(_toggle("0"))

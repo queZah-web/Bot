@@ -89,3 +89,13 @@ async def test_toggle_needs_rank(env, fresh):
     assert "يحتاج رتبة" in await say(env, ALI, "تفعيل حذف الترحيب")
     await say(env, CREATOR, "تفعيل حذف الترحيب")
     assert "يبقى" in await say(env, CREATOR, "تعطيل حذف الترحيب")
+
+
+async def test_instant_mode_deletes_on_first_message(env, fresh):
+    await _setup(env)
+    assert "بنفس اللحظة" in await say(env, CREATOR, "حذف الترحيب فوراً")
+    await _welcome(env)
+    await say(env, ALI, "هلا")
+    assert fresh == []
+    await say(env, NEW, "هلا بيكم")
+    assert fresh == [(GROUP, 1, 0)]                                   # بدون انتظار

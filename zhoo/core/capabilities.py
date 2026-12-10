@@ -38,7 +38,7 @@ COMMAND_CAP: dict[str, str] = {
     "lock_one": "locks", "unlock_one": "locks", "lock_all": "locks", "unlock_all": "locks", "locks_panel": "locks",
     "settings": "settings", "rules_set": "settings", "rules_del": "settings", "link_set": "settings",
     "link_del": "settings", "link_create": "settings", "welcome_set": "settings", "welcome_on": "settings",
-    "welcome_off": "settings", "welcome_reset": "settings", "welcome_img_on": "settings", "welcome_img_off": "settings", "welcome_autodel_on": "settings", "welcome_autodel_off": "settings", "goodbye_set": "settings", "goodbye_on": "settings",
+    "welcome_off": "settings", "welcome_reset": "settings", "welcome_img_on": "settings", "welcome_img_off": "settings", "welcome_autodel_on": "settings", "welcome_autodel_now": "settings", "welcome_autodel_off": "settings", "goodbye_set": "settings", "goodbye_on": "settings",
     "goodbye_off": "settings", "goodbye_reset": "settings", "feature_on": "settings", "feature_off": "settings",
     "greet_on": "settings", "greet_off": "settings", "id_tpl_set": "settings", "id_tpl_reset": "settings",
     "chat_photo": "settings", "chat_title": "settings", "chat_bio": "settings",
