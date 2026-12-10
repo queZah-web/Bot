@@ -364,9 +364,25 @@ async def test_link_card(env):
     await _setup(env)
     await svc.group_settings.set(GROUP, "invite_link", "https://t.me/+abc", CREATOR)
     out = await say(env, ALI, "الرابط")
-    assert '<a href="https://t.me/+abc">' in out and "<b>42</b> عضو" in out and "『" in out
-    kb = bot.last_kw["reply_markup"].inline_keyboard
-    assert len(kb) == 1 and kb[0][0].url == "https://t.me/+abc" and "share/url" in kb[0][1].url
-    assert kb[0][2].copy_text.text == "https://t.me/+abc"
+    assert out.startswith("✦ 『 ") and '<a href="https://t.me/+abc">' in out and "\n" not in out
+    assert "reply_markup" not in bot.last_kw or bot.last_kw["reply_markup"] is None      # بدون أزرار
     lp = bot.last_kw["link_preview_options"]
     assert lp.url == "https://t.me/+abc" and lp.prefer_small_media and not lp.show_above_text
+
+
+async def test_group_username(env, monkeypatch):
+    svc, bot, _ = env
+    await _setup(env)
+    out = await say(env, ALI, "يوزر المجموعة")
+    assert "خاصة" in out
+    # مجموعة عامة: يطلع اليوزر رابط مباشر بمعاينة
+    from types import SimpleNamespace as NS
+    from zhoo.systems import group as Gp
+    got = []
+
+    async def reply(text, **kw):
+        got.append((text, kw))
+    await Gp.cmd_group_username(NS(chat=NS(username="zhoo_group"), reply=reply))
+    text, kw = got[-1]
+    assert '<a href="https://t.me/zhoo_group"><b>@zhoo_group</b></a>' in text
+    assert kw["link_preview_options"].url == "https://t.me/zhoo_group"

@@ -1192,15 +1192,10 @@ RULES_NEED_TEXT = f"{BULLET} اكتب القوانين بعد الأمر رجا�
 RULES_SET = f"{BULLET} انحفظت القوانين ✨ أي عضو يگدر يشوفها إذا كتب <code>القوانين</code>"
 RULES_DELETED = f"{BULLET} انمسحت القوانين 🌸"
 RULES_ALERT_MORE = "\n… اكتب «القوانين» حتى تشوفها كاملة"
-LINK_TEXT = (
-    "✦ 『 <a href=\"{link}\"><b>{title}</b></a> 』\n"
-    "{members}<i>اضغط الاسم وانضم ويانا 🤍</i>"
-)
-LINK_MEMBERS = "👥 <b>{n}</b> عضو ⋅ "
-LINK_BTN_JOIN = "🚪 انضمام"
-LINK_BTN_SHARE = "📤 مشاركة"
-LINK_BTN_COPY = "📋 نسخ"
-LINK_SHARE_TEXT = "تعال انضم ويانا بمجموعة {title} 🤍"
+LINK_TEXT = "✦ 『 <a href=\"{link}\"><b>{title}</b></a> 』"
+GROUP_USER_TEXT = "✦ 『 <a href=\"{link}\"><b>@{user}</b></a> 』"
+GROUP_USER_PRIVATE = (f"{BULLET} المجموعة <b>خاصة</b> 🔒 فما عدها يوزر\n"
+                      f"{BULLET} للرابط اكتب: <code>الرابط</code>")
 LINK_NONE = f"{BULLET} ماكو رابط هسه، وأحتاج صلاحية «<b>دعوة المستخدمين</b>» حتى أسوي واحد 🔐"
 LINK_SET = f"{BULLET} انحفظ الرابط ✨"
 LINK_BAD = f"{BULLET} الرابط مو صحيح 🌸 لازم يبدأ بـ <code>https://t.me/</code>"

@@ -54,7 +54,7 @@ LAYOUT: dict[str, list[tuple[str, list[str]]]] = {
     "group": [
         ("الإعدادات", ["status_panel", "settings", "quick_setup", "features_panel", "feature_on", "feature_off"]),
         ("المجموعة", ["group_info", "members_count", "stats", "creator", "group_report", "export_members"]),
-        ("القوانين والرابط", ["rules", "rules_set", "rules_del", "link", "link_set", "link_del", "link_create"]),
+        ("القوانين والرابط", ["rules", "rules_set", "rules_del", "link", "group_username", "link_set", "link_del", "link_create"]),
         ("الملاحظات", ["note_save", "note_get", "note_list", "note_del", "note_clear"]),
         ("تعديل المجموعة", ["chat_title", "chat_photo", "chat_bio"]),
         ("التثبيت", ["pin", "unpin", "unpin_all"]),

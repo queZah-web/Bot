@@ -240,30 +240,26 @@ async def cmd_link(cx: CommandContext) -> None:
     if not link:
         await cx.reply(T.LINK_NONE)
         return
+    await _send_link(cx, T.LINK_TEXT.format(title=esc(cx.chat.title or "") or "🔗", link=esc(link)), link)
+
+
+async def _send_link(cx: CommandContext, text: str, link: str) -> None:
+    """الاسم نفسه رابط، وتحته معاينة تيليجرام (بيها سهم ↗️ بالزاوية، وتنفتح المجموعة من أي مكان بيها)."""
     from telegram import LinkPreviewOptions
-    text, kb = await link_card(cx.bot, cx.chat, link)
-    # معاينة صغيرة بصورة المجموعة تحت الاسم، مثل بطاقة أنيقة
-    await cx.reply(text, reply_markup=kb, link_preview_options=LinkPreviewOptions(
-        url=link, prefer_small_media=True, show_above_text=False))
+    await cx.reply(text, link_preview_options=LinkPreviewOptions(url=link, prefer_small_media=True,
+                                                                  show_above_text=False))
 
 
-async def link_card(bot, chat, link: str) -> tuple[str, InlineKeyboardMarkup]:
-    """بطاقة الرابط: الاسم والأعضاء والرابط + أزرار انضمام ومشاركة ونسخ."""
-    from urllib.parse import quote
-
-    from telegram import CopyTextButton
-    try:
-        members = T.LINK_MEMBERS.format(n=f"{await bot.get_chat_member_count(chat.id):,}")
-    except TelegramError:
-        members = ""
-    title = chat.title or ""
-    text = T.LINK_TEXT.format(title=esc(title) or "🔗", members=members, link=esc(link))
-    share = f"https://t.me/share/url?url={quote(link, safe='')}&text={quote(T.LINK_SHARE_TEXT.format(title=title))}"
-    kb = InlineKeyboardMarkup([
-        [InlineKeyboardButton(T.LINK_BTN_JOIN, url=link), InlineKeyboardButton(T.LINK_BTN_SHARE, url=share),
-         InlineKeyboardButton(T.LINK_BTN_COPY, copy_text=CopyTextButton(link[:256]))],
-    ])
-    return text, kb
+@registry.command("group_username", ("يوزر المجموعة", "يوزر المجموعه", "يوزر الكروب", "يوزر القروب",
+                                     "معرف المجموعة", "معرف المجموعه"),
+                  section="group", description="يوزر المجموعة إذا جانت عامة", order=4)
+async def cmd_group_username(cx: CommandContext) -> None:
+    user = cx.chat.username
+    if not user:
+        await cx.reply(T.GROUP_USER_PRIVATE)
+        return
+    link = f"https://t.me/{user}"
+    await _send_link(cx, T.GROUP_USER_TEXT.format(user=esc(user), link=link), link)
 
 
 @registry.command("link_set", ("تعيين الرابط", "وضع الرابط", "ضع رابط", "ضع الرابط", "اضف رابط", "اضافة رابط", "إضافة رابط"), section="group", min_rank=EDIT_RANK,
