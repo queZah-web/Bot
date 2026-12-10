@@ -22,6 +22,7 @@ DEFAULTS: dict[str, str] = {
     # الترحيب والقوانين
     "welcome_on": "1",
     "welcome_text": "",
+    "welcome_image": "1",    # الترحيب ويه صورة باسم العضو
     "goodbye_on": "0",
     "goodbye_text": "",
     "rules": "",

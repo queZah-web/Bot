@@ -12,7 +12,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-SIZES = (34, 22)
+SIZES = (44, 34, 28, 22, 18)
 CHARS = (list(range(0x20, 0x7F)) + [0xB7] + list(range(0x660, 0x66A)) + [0x640]
          + [c for c in range(0xFE70, 0xFEFD) if c != 0xFE75]
          + [0xFB56, 0xFB57, 0xFB58, 0xFB59, 0xFB7A, 0xFB7B, 0xFB7C, 0xFB7D, 0xFB8A, 0xFB8B, 0xFB8E, 0xFB8F,

@@ -65,7 +65,7 @@ LAYOUT: dict[str, list[tuple[str, list[str]]]] = {
         ("التحميل", ["youtube", "tiktok", "soundcloud"]),
     ],
     "welcome": [
-        ("الترحيب", ["welcome_status", "welcome_set", "welcome_on", "welcome_off", "welcome_reset"]),
+        ("الترحيب", ["welcome_status", "welcome_set", "welcome_on", "welcome_off", "welcome_reset", "welcome_img_on", "welcome_img_off"]),
         ("التوديع", ["goodbye_status", "goodbye_set", "goodbye_on", "goodbye_off", "goodbye_reset"]),
     ],
     "replies": [

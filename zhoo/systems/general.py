@@ -205,8 +205,16 @@ async def cmd_top_active(cx: CommandContext) -> None:
     pos = await svc.members.activity_position(cx.chat.id, mine) if mine else None
     footer = T.TOP_ACTIVE_ME.format(pos=pos, count=f"{mine:,}", level=activity_level(mine)) if pos \
         else T.TOP_ACTIVE_ME_NONE
-    await cx.reply(T.TOP_ACTIVE.format(title=esc(cx.chat.title or ""), total=f"{total:,}", members=f"{members:,}",
-                                       items="\n".join(lines), me=footer))
+    caption = T.TOP_ACTIVE.format(title=esc(cx.chat.title or ""), total=f"{total:,}", members=f"{members:,}",
+                                  items="\n".join(lines), me=footer)
+    from zhoo.core import social_art
+    from zhoo.systems import pictures
+    podium = [(pictures.safe_name(" ".join(p for p in (r["first_name"], r["last_name"]) if p), "—"),
+               T.PODIUM_MSGS.format(n=f"{r['msg_count']:,}")) for r in rows[:3]]
+    group = pictures.safe_name(cx.chat.title)
+    await pictures.send_image(cx.bot, cx.chat.id, lambda: social_art.podium_png(podium, T.PODIUM_HEAD, group),
+                              caption, reply_to=cx.message.message_id,
+                              thread_id=cx.message.message_thread_id if cx.message.is_topic_message else None)
 
 
 @registry.command("about", ("معلومات البوت", "عن البوت", "عن زهو"), section=S,

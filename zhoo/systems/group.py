@@ -69,12 +69,24 @@ async def send_welcome(bot, svc: Services, chat: Chat, user: User) -> None:
     from zhoo.systems import botstate
     if (await svc.group_settings.get(chat.id, "welcome_on")) != "1" or await botstate.is_quiet(svc, chat.id):
         return
-    text = render(await template_of(svc, chat.id, "welcome"), user, chat, await _member_count(bot, chat.id))
-    try:
-        sent = await bot.send_message(chat.id, text, reply_markup=await _rules_keyboard(svc, chat.id))
-    except TelegramError as e:
-        log.info("فشل إرسال الترحيب: %s", e)
-        return
+    count = await _member_count(bot, chat.id)
+    text = render(await template_of(svc, chat.id, "welcome"), user, chat, count)
+    kb = await _rules_keyboard(svc, chat.id)
+    from zhoo.systems import pictures
+    if await pictures.welcome_image_on(svc, chat.id) and pictures.welcome_allowed(chat.id):
+        from zhoo.core import social_art
+        name = pictures.safe_name(user.full_name, T.WELCOME_IMG_NEW)
+        group = pictures.safe_name(chat.title)
+        sent = await pictures.send_image(bot, chat.id, lambda: social_art.welcome_png(
+            name, group, count, T.WELCOME_IMG_HI), text, reply_markup=kb)
+        if sent is None:
+            return
+    else:
+        try:
+            sent = await bot.send_message(chat.id, text, reply_markup=kb)
+        except TelegramError as e:
+            log.info("فشل إرسال الترحيب: %s", e)
+            return
     old = _last_welcome.get(chat.id)
     _last_welcome[chat.id] = sent.message_id
     if old:

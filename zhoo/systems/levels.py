@@ -75,11 +75,20 @@ async def _card(cx: CommandContext, user_id: int, name: str) -> None:
     thanks = await svc.social.thanks_count(cx.chat.id, user_id)
     _, _, avg, voters = await svc.ratings.summary(cx.chat.id, user_id)
     badges = L.badges(messages, thanks, wins, level, avg, voters)
-    await cx.reply(T.LEVEL_CARD.format(
+    pos = await svc.levels.position(cx.chat.id, xp)
+    caption = T.LEVEL_CARD.format(
         name=mention(user_id, name), level=level, title=L.title_for(level), xp=f"{xp:,}",
         bar=L.bar(ratio), pct=int(ratio * 100), next=level + 1, left=f"{need - have:,}",
-        pos=await svc.levels.position(cx.chat.id, xp), wins=wins,
-        badges=" ⋅ ".join(badges) if badges else T.NO_BADGES))
+        pos=pos, wins=wins, badges=" ⋅ ".join(badges) if badges else T.NO_BADGES)
+    from zhoo.core import social_art
+    from zhoo.systems import pictures
+    shown = pictures.safe_name(name, "—")
+    title = pictures.safe_name(L.title_for(level))
+    left = T.LEVEL_IMG_LEFT.format(left=f"{need - have:,}", next=level + 1)
+    await pictures.send_image(cx.bot, cx.chat.id, lambda: social_art.level_png(
+        shown, level, title, ratio, f"{xp:,}", left, pos, T.LEVEL_IMG_LABEL), caption,
+        reply_to=cx.message.message_id,
+        thread_id=cx.message.message_thread_id if cx.message.is_topic_message else None)
 
 
 @registry.command("my_level", ("مستواي", "لفلي"), section=S, description="بطاقة مستواك وتقدمك", order=1)

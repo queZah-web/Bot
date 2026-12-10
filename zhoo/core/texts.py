@@ -3306,3 +3306,13 @@ CARD_TITLE_SET = title("تَـمَّ", "✨") + f"\n{BULLET} انكتب النص
 CARD_TITLE_DELETED = title("تَـمَّ", "✨") + f"\n{BULLET} انمسح النص من بطاقتك 🌸"
 CARD_TITLE_DELETED_SHORT = "🗑 انمسح النص"
 CARD_NO_TITLE = f"{BULLET} ماكو نص على بطاقتك 🌸 تگدر تكتب واحد: <code>نص البطاقة ملكة زهو</code>"
+
+# ── صور التفاعل 🖼 ──────────────────────────────────
+WELCOME_IMG_ON = f"{BULLET} صار الترحيب ينرسل ويه <b>صورة</b> باسم العضو الجديد 🌸"
+WELCOME_IMG_OFF = f"{BULLET} الترحيب رجع <b>كلام بس</b> بدون صورة 🌸"
+PODIUM_HEAD = "الأكثر تفاعلا"
+PODIUM_MSGS = "{n} رسالة"
+LEVEL_IMG_LEFT = "باقي {left} للمستوى {next}"
+LEVEL_IMG_LABEL = "المستوى"
+WELCOME_IMG_HI = "أهلا وسهلا"
+WELCOME_IMG_NEW = "عضو جديد"
