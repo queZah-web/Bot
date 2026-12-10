@@ -127,7 +127,8 @@ LAYOUT: dict[str, list[tuple[str, list[str]]]] = {
         ("الإدارة", ["economy_on", "economy_off"]),
     ],
     "space": [
-        ("الكون", ["space_menu", "space_galaxy", "space_planet", "space_explore", "space_sales"]),
+        ("الكون", ["space_menu", "space_catalog", "space_galaxy", "space_browse", "space_types", "space_planet",
+                   "space_explore", "space_sales"]),
         ("البيع والشراء", ["space_buy", "space_sell", "space_list", "space_unlist", "space_market"]),
         ("الإمبراطورية", ["space_mine", "space_theirs", "space_emperors"]),
         ("الأبعاد", ["dims", "dims_market", "dims_travel", "dims_cargo", "dims_upgrade"]),
@@ -157,6 +158,6 @@ HIGHLIGHTS: dict[str, list[str]] = {
     "games": ["games_menu", "roulette", "xo", "rps", "would_you", "joke", "dice_سلوت"],
     "levels": ["boards_hub", "my_level", "board_all"],
     "economy": ["bank_menu", "wallet", "market", "stocks", "auction_start", "barter"],
-    "space": ["space_menu", "space_explore", "space_mine", "moon", "dims"],
+    "space": ["space_menu", "space_catalog", "space_types", "space_explore", "space_mine", "moon", "dims"],
     "dev": ["owner_panel", "broadcast", "backup"],
 }

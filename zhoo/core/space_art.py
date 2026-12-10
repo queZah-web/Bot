@@ -17,6 +17,10 @@ _LN = math.sqrt(sum(v * v for v in _LIGHT))
 LX, LY, LZ = (v / _LN for v in _LIGHT)
 
 
+def _star_count(n: int, S: int) -> int:
+    return n if S == SIZE else max(12, n * S * S // (SIZE * SIZE))
+
+
 def available() -> bool:
     return True
 
@@ -42,29 +46,29 @@ def _clip(v: float) -> int:
 
 
 # ── الخلفية: سديم ناعم + نجوم ────────────────────────
-def _background(rnd: random.Random, tint, n_blobs: int = 4) -> tuple[list[list[float]], ...]:
+def _background(rnd: random.Random, tint, n_blobs: int = 4, S: int = SIZE) -> tuple[list[list[float]], ...]:
     """يرجع (R, G, B) كصفوف أرقام. السديم مجموع بقع گاوسية قابلة للفصل (صف × عمود) حتى يكون سريع."""
     base = (4.0, 6.0, 16.0)
     blobs = []
     for _ in range(n_blobs):
-        cx, cy = rnd.uniform(0, SIZE), rnd.uniform(0, SIZE)
-        s = rnd.uniform(SIZE * 0.16, SIZE * 0.38)
+        cx, cy = rnd.uniform(0, S), rnd.uniform(0, S)
+        s = rnd.uniform(S * 0.16, S * 0.38)
         amp = rnd.uniform(0.18, 0.42)
         col = _mix(tint, (rnd.randint(40, 120), rnd.randint(20, 90), rnd.randint(90, 200)), rnd.uniform(0, 0.5))
-        row = [math.exp(-((y - cy) / s) ** 2) for y in range(SIZE)]
-        cof = [math.exp(-((x - cx) / s) ** 2) for x in range(SIZE)]
+        row = [math.exp(-((y - cy) / s) ** 2) for y in range(S)]
+        cof = [math.exp(-((x - cx) / s) ** 2) for x in range(S)]
         blobs.append((row, cof, col[0] * amp, col[1] * amp, col[2] * amp))
     R, G, B = [], [], []
-    for y in range(SIZE):
-        r = [base[0]] * SIZE
-        g = [base[1]] * SIZE
-        b = [base[2]] * SIZE
+    for y in range(S):
+        r = [base[0]] * S
+        g = [base[1]] * S
+        b = [base[2]] * S
         for row, cof, cr, cg, cb in blobs:
             fy = row[y]
             if fy < 0.01:
                 continue
             kr, kg, kb = cr * fy, cg * fy, cb * fy
-            for x in range(SIZE):
+            for x in range(S):
                 f = cof[x]
                 if f > 0.01:
                     r[x] += kr * f
@@ -76,9 +80,9 @@ def _background(rnd: random.Random, tint, n_blobs: int = 4) -> tuple[list[list[f
     return R, G, B
 
 
-def _stars(rnd: random.Random, R, G, B, n: int) -> None:
+def _stars(rnd: random.Random, R, G, B, n: int, S: int = SIZE) -> None:
     for _ in range(n):
-        x, y = rnd.randrange(1, SIZE - 1), rnd.randrange(1, SIZE - 1)
+        x, y = rnd.randrange(1, S - 1), rnd.randrange(1, S - 1)
         v = rnd.randint(110, 255)
         tint = rnd.choice(((1, 1, 1), (0.8, 0.85, 1), (1, 0.85, 0.7)))
         R[y][x] = max(R[y][x], v * tint[0])
@@ -92,26 +96,32 @@ def _stars(rnd: random.Random, R, G, B, n: int) -> None:
 
 
 def _to_png(R, G, B) -> bytes:
-    pix = bytearray(SIZE * SIZE * 3)
+    S = len(R)
+    pix = bytearray(S * S * 3)
     i = 0
-    for y in range(SIZE):
+    for y in range(S):
         r, g, b = R[y], G[y], B[y]
-        for x in range(SIZE):
+        for x in range(S):
             pix[i] = _clip(r[x])
             pix[i + 1] = _clip(g[x])
             pix[i + 2] = _clip(b[x])
             i += 3
-    return encode_png(SIZE, SIZE, pix)
+    return encode_png(S, S, pix)
 
 
 # ── الكوكب ───────────────────────────────────────────
 def planet_png(seed: int, palette, *, rings: bool, bands: int, craters: int, glow) -> bytes:
-    rnd = random.Random(seed)
-    R, G, B = _background(rnd, glow)
-    _stars(rnd, R, G, B, 170)
+    return _to_png(*planet_rgb(seed, palette, rings=rings, bands=bands, craters=craters, glow=glow))
 
-    c = SIZE / 2
-    rad = rnd.uniform(0.30, 0.35) * SIZE
+
+def planet_rgb(seed: int, palette, *, rings: bool, bands: int, craters: int, glow, S: int = SIZE):
+    """الكوكب كصفوف ألوان (R, G, B) بالحجم S، حتى نگدر نجمع كذا كوكب بلوحة وحدة."""
+    rnd = random.Random(seed)
+    R, G, B = _background(rnd, glow, S=S)
+    _stars(rnd, R, G, B, _star_count(170, S), S=S)
+
+    c = S / 2
+    rad = rnd.uniform(0.30, 0.35) * S
     if rings:
         rad *= 0.68                      # حتى الحلقات تدخل كاملة بالصورة
     p0, p1 = palette
@@ -126,7 +136,7 @@ def planet_png(seed: int, palette, *, rings: bool, bands: int, craters: int, glo
         f = f * f * (3 - 2 * f)
         table.append(_mix(stops[i], stops[i + 1], f))
     phase, amp, freq = rnd.uniform(0, math.tau), rnd.uniform(0.03, 0.08), rnd.uniform(4, 9)
-    wob = [amp * math.sin((x - c) / rad * freq + phase) for x in range(SIZE)]
+    wob = [amp * math.sin((x - c) / rad * freq + phase) for x in range(S)]
     tilt = rnd.uniform(-0.25, 0.25)
     spots = [(rnd.uniform(-0.75, 0.75), rnd.uniform(-0.75, 0.75), rnd.uniform(0.05, 0.14), rnd.uniform(0.18, 0.38))
              for _ in range(craters)]
@@ -144,10 +154,10 @@ def planet_png(seed: int, palette, *, rings: bool, bands: int, craters: int, glo
     gr, gg, gb = glow
 
     inv = 1 / rad
-    for y in range(SIZE):
+    for y in range(S):
         dy = (y - c) * inv
         r_, g_, b_ = R[y], G[y], B[y]
-        for x in range(SIZE):
+        for x in range(S):
             dx = (x - c) * inv
             d2 = dx * dx + dy * dy
             ring_front = False
@@ -201,80 +211,246 @@ def planet_png(seed: int, palette, *, rings: bool, bands: int, craters: int, glo
                 r_[x] = r_[x] * (1 - a) + ring_c[0] * a * shade
                 g_[x] = g_[x] * (1 - a) + ring_c[1] * a * shade
                 b_[x] = b_[x] * (1 - a) + ring_c[2] * a * shade
-    return _to_png(R, G, B)
+    return R, G, B
 
 
 # ── المجرة ───────────────────────────────────────────
-def galaxy_png(seed: int, color) -> bytes:
+SHAPES = ("spiral", "barred", "elliptical", "ring", "edge", "irregular", "merger")
+
+
+def galaxy_png(seed: int, color, shape: str = "spiral") -> bytes:
+    return _to_png(*galaxy_rgb(seed, color, shape))
+
+
+def galaxy_rgb(seed: int, color, shape: str = "spiral", S: int = SIZE):
+    """المجرة كصفوف ألوان حسب شكلها الحقيقي: حلزونية، بقضيب، إهليلجية، حلقية، من الحافة، غير منتظمة، متصادمة."""
     rnd = random.Random(seed)
-    R, G, B = _background(rnd, color, 3)
-    _stars(rnd, R, G, B, 140)
-    c = SIZE / 2
-    arms = rnd.choice((2, 3, 4))
-    twist = rnd.uniform(2.6, 3.6)
-    squash = rnd.uniform(0.55, 0.7)
+    R, G, B = _background(rnd, color, 3, S=S)
+    _stars(rnd, R, G, B, _star_count(140, S), S=S)
+    c = S / 2
     rot = rnd.uniform(0, math.tau)
-    width = rnd.uniform(0.42, 0.55)
-    scale = SIZE * 0.44
+    cs, sn = math.cos(rot), math.sin(rot)
+    scale = S * 0.44
     core = (255, 238, 205)
-    cr_, cg_, cb_ = color
-    for y in range(SIZE):
+    col0 = color
+    if shape == "merger":
+        _merger(rnd, R, G, B, col0, core, S)
+        return R, G, B
+    if shape == "irregular":
+        _irregular(rnd, R, G, B, col0, core, S)
+        return R, G, B
+    arms = rnd.choice((2, 3, 4)) if shape != "barred" else 2
+    twist = rnd.uniform(2.6, 3.6)
+    squash = {"edge": rnd.uniform(0.13, 0.2), "elliptical": rnd.uniform(0.6, 0.9)}.get(shape, rnd.uniform(0.55, 0.7))
+    width = rnd.uniform(0.42, 0.55)
+    ring_r = rnd.uniform(0.62, 0.78)
+    bar_len = rnd.uniform(0.32, 0.42)
+    warm = _mix(core, col0, 0.35)
+    for y in range(S):
         r_, g_, b_ = R[y], G[y], B[y]
         vy = (y - c) / scale
-        for x in range(SIZE):
+        for x in range(S):
             vx = (x - c) / scale
-            ux = vx * math.cos(rot) + vy * math.sin(rot)
-            uy = (-vx * math.sin(rot) + vy * math.cos(rot)) / squash
+            ux = vx * cs + vy * sn
+            uy0 = -vx * sn + vy * cs
+            uy = uy0 / squash
             r = math.sqrt(ux * ux + uy * uy)
             if r > 1.15:
                 continue
-            th = math.atan2(uy, ux)
-            # بُعد الزاوية عن أقرب ذراع حلزوني
-            ph = (th - twist * math.log(r + 0.08)) * arms / math.tau
-            dist = abs(ph - round(ph)) * math.tau / arms
-            arm = math.exp(-(dist / width) ** 2) * math.exp(-r * 1.7)
-            bulge = math.exp(-(r / 0.16) ** 2)
-            disk = math.exp(-r * 3.2) * 0.35
-            t = min(1.0, r * 1.4)
-            col = _mix(core, (cr_, cg_, cb_), t)
             fade = (1 - (r / 1.15) ** 2) ** 2           # يختفي بنعومة عند الأطراف (بدون حافة)
-            v = (arm * 1.9 + disk) * fade
+            if shape == "elliptical":
+                v = math.exp(-(r / 0.22) ** 0.8) * 1.25 * fade
+                col = _mix(core, warm, min(1.0, r * 1.3))
+                r_[x] += col[0] * v
+                g_[x] += col[1] * v
+                b_[x] += col[2] * v
+                continue
+            bulge = math.exp(-(r / 0.16) ** 2)
+            t = min(1.0, r * 1.4)
+            col = _mix(core, col0, t)
+            if shape == "ring":
+                v = (math.exp(-((r - ring_r) / 0.07) ** 2) * 1.8 + math.exp(-r * 4) * 0.25) * fade
+                bulge *= 1.2
+            elif shape == "edge":
+                disk = math.exp(-r * 2.6) * 1.5 + math.exp(-r * 6) * 0.8
+                lane = 1 - 0.85 * math.exp(-(uy0 / 0.018) ** 2) * (1 if r > 0.08 else 0.4)
+                v = disk * fade * lane
+                bulge = math.exp(-((ux / 0.22) ** 2 + (uy0 / 0.16) ** 2)) * lane
+            else:
+                th = math.atan2(uy, ux)
+                ph = (th - twist * math.log(r + 0.08)) * arms / math.tau
+                dist = abs(ph - round(ph)) * math.tau / arms
+                arm = math.exp(-(dist / width) ** 2) * math.exp(-r * 1.7)
+                if shape == "barred" and r < bar_len:
+                    q = r / bar_len
+                    arm *= q * q * (3 - 2 * q)             # الأذرع تبدي من نهاية القضيب
+                disk = math.exp(-r * 3.2) * 0.35
+                v = (arm * 1.9 + disk) * fade
+                if shape == "barred":
+                    v += math.exp(-(ux / bar_len) ** 4 - (uy / 0.09) ** 2) * 1.4
             r_[x] += col[0] * v + core[0] * bulge
             g_[x] += col[1] * v + core[1] * bulge
             b_[x] += col[2] * v + core[2] * bulge
-    # عناقيد نجمية لامعة على الأذرع
-    for _ in range(900):
-        t = rnd.random() ** 0.7
-        arm = rnd.randrange(arms)
-        r = 0.08 + t * 0.95
-        th = math.log(r + 0.08) * twist + arm * math.tau / arms + rnd.gauss(0, 0.18)
-        ux, uy = math.cos(th) * r, math.sin(th) * r * squash
-        x = int(c + (ux * math.cos(rot) - uy * math.sin(rot)) * scale)
-        y = int(c + (ux * math.sin(rot) + uy * math.cos(rot)) * scale)
-        if 0 <= x < SIZE and 0 <= y < SIZE:
-            v = rnd.uniform(0.35, 0.9)
-            R[y][x] += 255 * v
-            G[y][x] += 245 * v
-            B[y][x] += 235 * v
-    return _to_png(R, G, B)
+    # عناقيد نجمية لامعة
+    n = _star_count(900, S)
+    for _ in range(n):
+        if shape == "elliptical":
+            rr, th = abs(rnd.gauss(0, 0.35)), rnd.uniform(0, math.tau)
+        elif shape == "ring":
+            rr, th = ring_r + rnd.gauss(0, 0.05), rnd.uniform(0, math.tau)
+        elif shape == "edge":
+            rr, th = rnd.random() ** 1.6 * 0.8, rnd.choice((0, math.pi)) + rnd.gauss(0, 0.3)
+        else:
+            t = rnd.random() ** 0.7
+            rr = 0.08 + t * 0.95
+            th = math.log(rr + 0.08) * twist + rnd.randrange(arms) * math.tau / arms + rnd.gauss(0, 0.18)
+        ux, uy = math.cos(th) * rr, math.sin(th) * rr * squash
+        px = int(c + (ux * cs - uy * sn) * scale)
+        py = int(c + (ux * sn + uy * cs) * scale)
+        if 0 <= px < S and 0 <= py < S:
+            v = rnd.uniform(0.35, 0.9) * (0.4 if shape in ("elliptical", "edge") else 1)
+            R[py][px] += 255 * v
+            G[py][px] += 245 * v
+            B[py][px] += 235 * v
+    return R, G, B
+
+
+def _blobs(R, G, B, S, blobs) -> None:
+    """يضيف بقع ضوء گاوسية (x, y, نصف القطر، الشدة، اللون) بالإحداثيات من 0 لـ 1."""
+    for bx, by, br, amp, col in blobs:
+        x0, x1 = max(0, int((bx - br * 2.5) * S)), min(S, int((bx + br * 2.5) * S) + 1)
+        y0, y1 = max(0, int((by - br * 2.5) * S)), min(S, int((by + br * 2.5) * S) + 1)
+        inv = 1 / (br * S)
+        for y in range(y0, y1):
+            fy = ((y - by * S) * inv) ** 2
+            r_, g_, b_ = R[y], G[y], B[y]
+            for x in range(x0, x1):
+                f = fy + ((x - bx * S) * inv) ** 2
+                if f < 6:
+                    v = math.exp(-f) * amp
+                    r_[x] += col[0] * v
+                    g_[x] += col[1] * v
+                    b_[x] += col[2] * v
+
+
+def _irregular(rnd, R, G, B, color, core, S) -> None:
+    cx, cy = 0.5 + rnd.uniform(-0.05, 0.05), 0.5 + rnd.uniform(-0.05, 0.05)
+    blobs = [(cx, cy, 0.16, 0.55, _mix(core, color, 0.5))]
+    for _ in range(14):
+        blobs.append((cx + rnd.gauss(0, 0.13), cy + rnd.gauss(0, 0.1), rnd.uniform(0.025, 0.07),
+                      rnd.uniform(0.35, 1.0), _mix(color, (170, 200, 255), rnd.random() * 0.6)))
+    for _ in range(4):                                    # مناطق ولادة نجوم وردية
+        blobs.append((cx + rnd.gauss(0, 0.12), cy + rnd.gauss(0, 0.09), rnd.uniform(0.012, 0.025),
+                      rnd.uniform(0.8, 1.4), (255, 120, 170)))
+    _blobs(R, G, B, S, blobs)
+    for _ in range(_star_count(500, S)):
+        x, y = int((cx + rnd.gauss(0, 0.14)) * S), int((cy + rnd.gauss(0, 0.1)) * S)
+        if 0 <= x < S and 0 <= y < S:
+            v = rnd.uniform(0.3, 0.85)
+            R[y][x] += 240 * v
+            G[y][x] += 240 * v
+            B[y][x] += 255 * v
+
+
+def _merger(rnd, R, G, B, color, core, S) -> None:
+    """مجرتين متصادمتين: نواتين لامعتين وذيلين طويلين من النجوم."""
+    a = rnd.uniform(0, math.tau)
+    d = rnd.uniform(0.08, 0.13)
+    cores = [(0.5 + math.cos(a) * d, 0.5 + math.sin(a) * d), (0.5 - math.cos(a) * d, 0.5 - math.sin(a) * d)]
+    blobs = []
+    for k, (x, y) in enumerate(cores):
+        blobs.append((x, y, 0.035, 2.2, core))
+        blobs.append((x, y, 0.09, 0.6, _mix(core, color, 0.5)))
+        side = 1 if k == 0 else -1
+        for j in range(1, 16):                          # الذيل: قوس يطلع من كل مجرة
+            t = j / 15
+            ang = a + side * (math.pi / 2) + t * 2.2 * side
+            rr = 0.05 + t * 0.36
+            blobs.append((x + math.cos(ang) * rr, y + math.sin(ang) * rr, 0.035 + t * 0.02,
+                          0.55 * (1 - t) + 0.12, _mix(color, (180, 200, 255), t * 0.4)))
+    for _ in range(5):
+        blobs.append((0.5 + rnd.gauss(0, 0.05), 0.5 + rnd.gauss(0, 0.05), 0.015, 1.2, (255, 120, 170)))
+    _blobs(R, G, B, S, blobs)
+
+
+# ── لوحات الصور (كذا صورة صغيرة بصورة وحدة ويه أرقام) ─────
+_DIGITS = {
+    "0": ("111", "101", "101", "101", "111"), "1": ("010", "110", "010", "010", "111"),
+    "2": ("111", "001", "111", "100", "111"), "3": ("111", "001", "111", "001", "111"),
+    "4": ("101", "101", "111", "001", "001"), "5": ("111", "100", "111", "001", "111"),
+    "6": ("111", "100", "111", "101", "111"), "7": ("111", "001", "010", "010", "010"),
+    "8": ("111", "101", "111", "101", "111"), "9": ("111", "101", "111", "001", "111"),
+}
+
+
+def _badge(pix: bytearray, W: int, x0: int, y0: int, label: str, accent) -> None:
+    """رقم صغير بمربع داكن بزاوية الصورة (خط بكسلي بدون أي خطوط خارجية)."""
+    k = 3                                                  # حجم البكسل
+    w = len(label) * 4 * k + k * 2
+    h = 5 * k + k * 3
+    for y in range(y0, y0 + h):
+        for x in range(x0, x0 + w):
+            i = (y * W + x) * 3
+            edge = y in (y0, y0 + h - 1) or x in (x0, x0 + w - 1)
+            col = accent if edge else (12, 12, 26)
+            pix[i], pix[i + 1], pix[i + 2] = (int(col[0]), int(col[1]), int(col[2]))
+    for n, ch in enumerate(label):
+        rows = _DIGITS.get(ch)
+        if not rows:
+            continue
+        for ry, row in enumerate(rows):
+            for rx, bit in enumerate(row):
+                if bit != "1":
+                    continue
+                for yy in range(k):
+                    for xx in range(k):
+                        x = x0 + k + 1 + n * 4 * k + rx * k + xx
+                        y = y0 + k + 1 + ry * k + yy
+                        i = (y * W + x) * 3
+                        pix[i], pix[i + 1], pix[i + 2] = 255, 255, 255
+
+
+def sheet_png(tiles, cols: int, tile: int, accents=None) -> bytes:
+    """tiles: قائمة دوال كل وحدة ترجع (R, G, B) بحجم tile. يرسمها بشبكة ويحط رقم لكل وحدة (1، 2، 3...)."""
+    gap = 6
+    n = len(tiles)
+    rows = max(1, (n + cols - 1) // cols)
+    W = cols * tile + (cols + 1) * gap
+    H = rows * tile + (rows + 1) * gap
+    pix = bytearray(bytes((7, 9, 20)) * (W * H))
+    for k, make in enumerate(tiles):
+        R, G, B = make()
+        col, row = k % cols, k // cols
+        ox, oy = gap + col * (tile + gap), gap + row * (tile + gap)
+        for y in range(tile):
+            i = ((oy + y) * W + ox) * 3
+            r, g, b = R[y], G[y], B[y]
+            for x in range(tile):
+                pix[i] = _clip(r[x])
+                pix[i + 1] = _clip(g[x])
+                pix[i + 2] = _clip(b[x])
+                i += 3
+        accent = accents[k] if accents else (255, 150, 200)
+        _badge(pix, W, ox + 4, oy + 4, str(k + 1), accent)
+    return encode_png(W, H, pix)
 
 
 # ── القمر ────────────────────────────────────────────
-def moon_png(elongation: float) -> bytes:
+def moon_png(elongation: float, S: int = SIZE) -> bytes:
     """القمر بطوره الحقيقي. elongation بالدرجات: 0 محاق، 90 تربيع أول، 180 بدر، 270 تربيع ثاني."""
     rnd = random.Random(1969)
-    R, G, B = _background(rnd, (40, 50, 90), 2)
-    _stars(rnd, R, G, B, 150)
+    R, G, B = _background(rnd, (40, 50, 90), 2, S=S)
+    _stars(rnd, R, G, B, _star_count(150, S), S=S)
     e = math.radians(elongation)
     lx, lz = math.sin(e), -math.cos(e)              # الشمس: يمين = متزايد، قدامنا = بدر
-    c, rad = SIZE / 2, SIZE * 0.36
+    c, rad = S / 2, S * 0.36
     maria = [(rnd.uniform(-0.6, 0.6), rnd.uniform(-0.6, 0.5), rnd.uniform(0.15, 0.32)) for _ in range(7)]
     craters = [(rnd.uniform(-0.9, 0.9), rnd.uniform(-0.9, 0.9), rnd.uniform(0.02, 0.07)) for _ in range(40)]
     inv = 1 / rad
-    for y in range(SIZE):
+    for y in range(S):
         dy = (y - c) * inv
         r_, g_, b_ = R[y], G[y], B[y]
-        for x in range(SIZE):
+        for x in range(S):
             dx = (x - c) * inv
             d2 = dx * dx + dy * dy
             if d2 >= 1.0:

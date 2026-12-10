@@ -1,4 +1,4 @@
-"""محرك الكون: كل كوكب يتولّد من رقمه (نفس الرقم = نفس الكوكب دائماً)، فما نحتاج نخزن 30 ألف كوكب.
+"""محرك الكون: كل كوكب يتولّد من رقمه (نفس الرقم = نفس الكوكب دائماً)، فما نحتاج نخزن آلاف الكواكب.
 
 الكود: «رقم المجرة-رقم الكوكب» مثل 2-1250.
 السعر = الأساس × سوق المجرة اليوم (±) × التخفيض (إذا المجرة عليها تخفيض بهاي الفترة).
@@ -30,6 +30,18 @@ class Galaxy:
     mult: float
     count: int
     about: str
+
+    @property
+    def shape(self) -> str:
+        return B.GALAXY_SHAPES.get(self.key, "spiral")
+
+    @property
+    def shape_name(self) -> str:
+        return B.SHAPE_NAMES[self.shape]
+
+    @property
+    def is_new(self) -> bool:
+        return self.num >= B.FIRST_NEW_GALAXY
 
 
 GALAXIES = [Galaxy(i + 1, *g) for i, g in enumerate(B.GALAXIES)]
@@ -65,10 +77,19 @@ def find_galaxy(text: str) -> Galaxy | None:
     t = normalize((text or "").replace("مجرة", "").replace("مجره", "").strip())
     if t.isdigit():
         return galaxy(int(t))
+    if not t:
+        return None
+    for g in GALAXIES:                       # المطابقة الكاملة أول، بعدين الجزئية
+        if t in (normalize(g.name), g.key):
+            return g
     for g in GALAXIES:
-        if t and (t == normalize(g.name) or t in normalize(g.name)):
+        if t in normalize(g.name):
             return g
     return None
+
+
+def total_planets() -> int:
+    return sum(g.count for g in GALAXIES)
 
 
 def _pick(rnd: random.Random, weights: dict[str, float]) -> str:
@@ -83,17 +104,16 @@ def planet(gnum: int, idx: int) -> Planet | None:
         return None
     seed = gnum * 1_000_003 + idx * 7919
     rnd = random.Random(seed)
-    weights = {k: v[2] for k, v in B.RARITIES.items()}
-    if g.key == "zhoo":                      # مجرة زهو: الندرة أعلى
-        weights = {"common": 40, "rare": 35, "epic": 18, "legendary": 7}
+    weights = B.GALAXY_RARITY.get(g.key) or {k: v[2] for k, v in B.RARITIES.items()}
     rarity = _pick(rnd, weights)
-    kind = _pick(rnd, B.TYPE_WEIGHTS[rarity])
+    kind = _pick(rnd, (B.TYPE_WEIGHTS_NEW if g.is_new else B.TYPE_WEIGHTS)[rarity])
     t = B.PLANET_TYPES[kind]
     diameter = rnd.randint(*t[7]) // 10 * 10
     size_f = 0.75 + 0.75 * (diameter - t[7][0]) / max(1, t[7][1] - t[7][0])
     lo, hi = B.RARITIES[rarity][3], B.RARITIES[rarity][4]
     base = int(rnd.randint(lo, hi) * g.mult * size_f) // 10 * 10
-    name = rnd.choice(B.NAME_START) + rnd.choice(B.NAME_END)
+    starts, ends = (B.NAME_START_NEW, B.NAME_END_NEW) if g.is_new else (B.NAME_START, B.NAME_END)
+    name = rnd.choice(starts) + rnd.choice(ends)
     return Planet(
         galaxy=gnum, idx=idx, name=name, kind=kind, rarity=rarity, diameter=diameter,
         moons=rnd.choice([0, 0, 1, 1, 2, 3, 4, 5, 7]) if kind != "gas" else rnd.randint(2, 30),

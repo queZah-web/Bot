@@ -36,7 +36,7 @@ def _cheap() -> U.Planet:
 
 # ── الكون: التوليد ──
 def test_universe_is_huge_and_stable():
-    assert len(U.GALAXIES) == 14 and sum(g.count for g in U.GALAXIES) >= 30000
+    assert len(U.GALAXIES) == 51 and U.total_planets() >= 100000
     assert U.planet(2, 1250) == U.planet(2, 1250)                     # نفس الرقم = نفس الكوكب
     assert U.planet(99, 1) is None and U.planet(1, 999999) is None
     assert U.parse_code("٢-١٢٥٠").code == "2-1250" and U.parse_code("abc") is None
@@ -107,9 +107,9 @@ async def test_universe_menu_buttons(env):
     svc, bot, _ = env
     await _setup(env, cash=10_000)
     out = await _say(env, ALI, "الكون")
-    assert "30,500" in out and "التخفيضات" in out
+    assert "119,801" in out and "التخفيضات" in out
     data = {b.callback_data for row in bot.last_kw["reply_markup"].inline_keyboard for b in row}
-    assert "sp:g:1:0" in data and "sp:e:0:0" in data
+    assert "sp:G:1:0" in data and "sp:T:0:0" in data and "sp:e:0:0" in data
     # زر الشراء
     p = _cheap()
     alerts = []
