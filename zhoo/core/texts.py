@@ -2887,3 +2887,15 @@ COUNTDOWN_LEFT = ("✦ <b>العد التنازلي</b> ⏳\n\n📅 {when}\n⏳ 
                   "🗓 يعني {weeks} أسبوع و {rest} يوم")
 COUNTDOWN_TODAY = "✦ <b>العد التنازلي</b> ⏳\n\n📅 {when}\n🎉 <b>اليوم!</b>"
 COUNTDOWN_PAST = "✦ <b>العد التنازلي</b> ⏳\n\n📅 {when}\n⌛ صارله <b>{days}</b> يوم من فات"
+
+# ── الأوسمة 🏅 ⋅ المقارنة ⚖️ ⋅ سجل الأسماء 🪪 ─────────
+BADGES = (title("الأَوْسِـمَـة", "🏅") + "\n{who} ⋅ <b>{n}/{total}</b> وسام\n" + LINE + "\n{lines}\n" + LINE
+          + "\n🥉 برونزي ⋅ 🥈 فضي ⋅ 🥇 ذهبي ⋅ 💎 ماسي")
+BADGE_LINE = "{tier} {emoji} <b>{name}</b>\n   {bar} <code>{v}/{need}</code> {unit} ← {next}"
+BADGE_MAX = "{tier} {emoji} <b>{name}</b> ⋅ وصل للقمة 👑 <code>{v}</code> {unit}"
+COMPARE = title("الـمُـقَـارَنَـة", "⚖️") + "\n{a}  ⚔️  {b}\n" + LINE + "\n{lines}\n" + LINE + "\n{verdict}"
+COMPARE_WIN = "🏆 الأقوى: {who} ⋅ <b>{a}</b> مقابل <b>{b}</b>"
+COMPARE_DRAW = "🤝 تعادل ⋅ <b>{n}</b> لكل واحد"
+COMPARE_SELF = "⚖️ رد على عضو ثاني حتى أقارنكم 🌸"
+NAMES = title("سِـجِـلّ الأَسْـمَـاء", "🪪") + "\n{who} ⋅ <b>{n}</b>\n" + LINE + "\n{lines}"
+NAMES_NONE = "🪪 ما عندي أسماء محفوظة لـ {who} بعد."

@@ -23,9 +23,26 @@ class UsersRepo:
     def __init__(self, db: Database):
         self.db = db
 
+    async def _record_name(self, user_id: int, first_name: str, last_name: str | None, username: str | None,
+                           ts: int) -> None:
+        """يسجل الاسم/اليوزر إذا تغيّر عن آخر مرة (أول مرة: يسجل الحالي)."""
+        name = " ".join(p for p in (first_name, last_name) if p).strip()
+        last = await self.db.fetchone("SELECT name, username FROM name_history WHERE user_id = ? ORDER BY id DESC LIMIT 1",
+                                      (user_id,))
+        if last is not None and last["name"] == name and (last["username"] or None) == (username or None):
+            return
+        await self.db.execute("INSERT INTO name_history (user_id, name, username, seen_at) VALUES (?, ?, ?, ?)",
+                              (user_id, name, username or None, ts))
+
+    async def name_history(self, user_id: int, limit: int = 20):
+        return await self.db.fetchall("SELECT name, username, seen_at FROM name_history WHERE user_id = ? "
+                                      "ORDER BY id DESC LIMIT ?", (user_id, limit))
+
     async def upsert(self, user_id: int, first_name: str, last_name: str | None,
                      username: str | None, is_bot: bool) -> None:
         ts = now()
+        if first_name and not is_bot:
+            await self._record_name(user_id, first_name, last_name, username, ts)
         await self.db.execute(
             """
             INSERT INTO users (user_id, first_name, last_name, username, is_bot, first_seen, last_seen)
