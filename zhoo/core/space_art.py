@@ -782,6 +782,11 @@ CARD_STYLES = {           # (لون 1، لون 2، لون اللمعة)
     "gold": ((150, 105, 25), (245, 205, 95), (255, 245, 200)),
     "diamond": ((40, 70, 120), (150, 210, 240), (235, 250, 255)),
     "rose": ((215, 90, 130), (255, 190, 205), (255, 240, 245)),
+    "night": ((12, 16, 48), (70, 40, 120), (190, 170, 255)),
+    "emerald": ((10, 90, 70), (60, 190, 140), (210, 255, 235)),
+    "ocean": ((10, 60, 130), (40, 170, 210), (210, 245, 255)),
+    "sunset": ((230, 90, 60), (250, 190, 90), (255, 240, 210)),
+    "black": ((18, 18, 22), (60, 60, 70), (200, 200, 210)),
 }
 
 
@@ -812,7 +817,9 @@ def _digits(R, G, B, x0: int, y0: int, text: str, k: int, col) -> None:
         x += (len(rows[0]) + 1) * k if rows else 3 * k
 
 
-def card_png(style: str, number: str, W: int = 640, H: int = 404) -> bytes:
+def card_png(style: str, number: str, W: int = 640, H: int = 404, *, name: str | None = None,
+             username: str | None = None, uid: int | None = None, title: str | None = None,
+             show_number: bool = True) -> bytes:
     c1, c2, shine = CARD_STYLES.get(style, CARD_STYLES["zhoo"])
     rnd = random.Random(number)
     bg = (14, 12, 24)
@@ -874,11 +881,33 @@ def card_png(style: str, number: str, W: int = 640, H: int = 404) -> bytes:
         for x in range(lx - 7, lx + 8):
             if math.hypot(x - lx, y - ly) < 7:
                 R[y][x], G[y][x], B[y][x] = 255, 200, 90
-    # رقم الحساب
-    digits = "".join(ch for ch in number if ch.isdigit())[:16]
-    groups = " ".join(digits[i:i + 4] for i in range(0, len(digits), 4))
-    _digits(R, G, B, x0 + 52, y0 + 220, groups, 6, (255, 255, 255))
-    _digits(R, G, B, x0 + 52, y0 + 44, "ZHOO BANK", 5, (255, 255, 255))
+    if style == "night":                                  # نجوم على البطاقة الليلية
+        for _ in range(140):
+            sx, sy = rnd.randrange(x0 + 10, x1 - 10), rnd.randrange(y0 + 10, y1 - 10)
+            v = rnd.uniform(0.4, 1.0)
+            R[sy][sx] = max(R[sy][sx], 255 * v)
+            G[sy][sx] = max(G[sy][sx], 245 * v)
+            B[sy][sx] = max(B[sy][sx], 255 * v)
+    white = (255, 255, 255)
+    if show_number:                                       # رقم الحساب
+        digits = "".join(ch for ch in number if ch.isdigit())[:16]
+        groups = " ".join(digits[i:i + 4] for i in range(0, len(digits), 4))
+        _digits(R, G, B, x0 + 52, y0 + 215, groups, 6, white)
+    _digits(R, G, B, x0 + 52, y0 + 44, "ZHOO BANK", 5, white)
+    from zhoo.core import card_text as CT
+    if title:                                             # نص يختاره صاحب البطاقة
+        t, sz = CT.fit(title, 300, 22)
+        if t:
+            CT.draw(R, G, B, x1 - 40, y0 + 112, t, sz, white, align="right", shadow=0.6)
+    base = y1 - 98
+    if name:
+        t, sz = CT.fit(name, 380, 34)
+        if t:
+            CT.draw(R, G, B, x0 + 50, base, t, sz, white)
+    if username:
+        CT.draw(R, G, B, x0 + 52, base + 46, CT.fit("@" + username, 330, 22)[0], 22, _mix(white, shine, 0.4))
+    if uid is not None:
+        CT.draw(R, G, B, x1 - 40, base + 46, f"ID {uid}", 22, _mix(white, shine, 0.4), align="right")
     pix = bytearray(W * H * 3)
     i = 0
     for y in range(H):

@@ -118,7 +118,8 @@ LAYOUT: dict[str, list[tuple[str, list[str]]]] = {
     "economy": [
         ("المحفظة", ["wallet", "their_wallet", "daily", "missions", "tx_history", "transfer", "richest"]),
         ("المتجر", ["shop", "inventory", "custom_title"]),
-        ("البنك", ["bank_menu", "bank_open", "bank_me", "bank_their", "bank_card", "bank_deposit",
+        ("البنك", ["bank_menu", "bank_open", "bank_me", "bank_their", "bank_card", "card_custom", "card_hide", "card_show",
+                   "card_title", "card_title_del", "bank_deposit",
                    "bank_withdraw", "bank_interest"]),
         ("الكسب", ["bank_tip", "bank_treasure", "bank_wheel"]),
         ("الوظائف", ["jobs", "job_take", "work", "my_job"]),

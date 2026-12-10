@@ -27,7 +27,9 @@ from zhoo.systems.economy import _guard, framed
 
 S = "economy"
 
-CARDS = {"zhoo": "💳 زهو كارد", "gold": "🌟 الذهبية", "diamond": "💎 الماسية", "rose": "🌸 الوردية"}
+CARDS = {"zhoo": "💳 زهو كارد", "gold": "🌟 الذهبية", "diamond": "💎 الماسية", "rose": "🌸 الوردية",
+         "night": "🌌 الليلية", "emerald": "💚 الزمردية", "ocean": "🌊 المحيط", "sunset": "🌅 الغروب",
+         "black": "🖤 السوداء"}
 WELCOME_BONUS = 500
 MIN_BET, MAX_BET = 50, 500_000
 MAX_MOVE = 10_000_000
@@ -117,7 +119,7 @@ def _account_no() -> str:
 
 def cards_keyboard(uid: int) -> InlineKeyboardMarkup:
     b = [InlineKeyboardButton(name, callback_data=f"bk:{uid}:{key}") for key, name in CARDS.items()]
-    return InlineKeyboardMarkup([b[:2], b[2:]])
+    return InlineKeyboardMarkup([b[i:i + 3] for i in range(0, len(b), 3)])
 
 
 @global_scope
@@ -188,16 +190,17 @@ async def on_card_button(q, msg: Message, svc: Services, uid_raw: str, card: str
 async def cmd_me(cx: CommandContext) -> None:
     acc = await _need_account(cx)
     if acc is not None:
-        await _send_card_image(cx, acc, await card_text(cx.services, cx.chat.id, cx.user.id, cx.user.full_name, acc))
+        await _send_card_image(cx, acc, cx.user, await card_text(cx.services, cx.chat.id, cx.user.id,
+                                                                  cx.user.full_name, acc))
 
 
-async def _send_card_image(cx: CommandContext, acc, caption: str) -> None:
-    """البطاقة كصورة بلون نوعها ورقم الحساب، والتفاصيل تحتها."""
-    from zhoo.core import space_art
-    from zhoo.systems import space
-    style, number = acc["card"] or "zhoo", acc["account_no"] or ""
-    await space._send_card(cx.bot, cx.services, cx.chat.id, f"card:{style}:{number}",
-                           lambda: space_art.card_png(style, number), caption, None, cx.message.message_id)
+async def _send_card_image(cx: CommandContext, acc, who, caption: str) -> None:
+    """البطاقة كصورة بلون نوعها، وعليها اللي اختاره صاحبها (الاسم، اليوزر، الايدي، الرقم، النص)."""
+    from zhoo.systems import bankcard
+    if not (await bankcard.prefs(cx.services, who.id))["number"]:     # الرقم مخفي: ينخفي من الكلام هم
+        caption = caption.replace(f"<code>{acc['account_no']}</code>", T.CARD_NUMBER_HIDDEN)
+    await bankcard.send_card(cx, acc, who.id, who.full_name, who.username, caption + T.CARD_CUSTOM_TIP
+                             if who.id == cx.user.id else caption)
 
 
 @registry.command("bank_their", ("حسابه", "حسابها"), section=S, description="بطاقة عضو ثاني (بالرد)", order=33)
@@ -213,7 +216,7 @@ async def cmd_their(cx: CommandContext) -> None:
     if acc is None:
         await cx.reply(T.BANK_THEY_NO_ACCOUNT.format(mention=mention(who.id, who.full_name)))
         return
-    await _send_card_image(cx, acc, await card_text(cx.services, cx.chat.id, who.id, who.full_name, acc))
+    await _send_card_image(cx, acc, who, await card_text(cx.services, cx.chat.id, who.id, who.full_name, acc))
 
 
 async def _move(cx: CommandContext, deposit: bool) -> None:
