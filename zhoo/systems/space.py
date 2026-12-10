@@ -128,13 +128,17 @@ def page_of(idx: int) -> int:
 
 
 async def _photo(svc: Services, key: str, render) -> object:
-    """رقم الصورة المحفوظ (من الذاكرة أو قاعدة البيانات)، أو صورة جديدة ترتسم بخيط جانبي، أو None إذا الرسم فشل."""
-    if key in _photo_cache:
+    """رقم الصورة المحفوظ (من الذاكرة أو قاعدة البيانات)، أو صورة جديدة ترتسم بخيط جانبي، أو None إذا الرسم فشل.
+    key=None: صورة تتغير كل مرة (مثل الشمس هسه)، فما تنحفظ."""
+    if key is None:
+        pass
+    elif key in _photo_cache:
         return _photo_cache[key]
-    fid = await svc.db.fetchval("SELECT file_id FROM media_cache WHERE key = ?", (key,))
-    if fid:
-        _photo_cache[key] = fid
-        return fid
+    else:
+        fid = await svc.db.fetchval("SELECT file_id FROM media_cache WHERE key = ?", (key,))
+        if fid:
+            _photo_cache[key] = fid
+            return fid
     try:
         data = await asyncio.to_thread(render)
     except Exception:                                   # الرسم ما لازم يوگف البوت أبداً
@@ -145,7 +149,7 @@ async def _photo(svc: Services, key: str, render) -> object:
 
 async def _remember(svc: Services, key: str, sent) -> None:
     photo = getattr(sent, "photo", None)
-    if not photo:
+    if not photo or key is None:
         return
     fid = photo[-1].file_id
     if len(_photo_cache) > 30000:
@@ -523,6 +527,11 @@ async def cmd_galaxy(cx: CommandContext) -> None:
 @registry.command("space_planet", ("كوكب",), section=S, args="text", usage="الكود (مثال: 2-1250)",
                   description="بطاقة كوكب بصورته ومعلوماته وسعره 🪐", order=3)
 async def cmd_planet(cx: CommandContext) -> None:
+    from zhoo.systems import sky
+    solar = sky.find_solar(cx.raw_args)
+    if solar:                                           # «كوكب المريخ»: كوكب حقيقي من المجموعة الشمسية
+        await sky.send_solar_planet(cx.bot, cx.services, cx.chat.id, solar, cx.message.message_id)
+        return
     if not await _guard(cx):
         return
     p = await _planet_arg(cx, "كوكب 2-1250")

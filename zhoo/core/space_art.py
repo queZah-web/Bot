@@ -485,3 +485,108 @@ def moon_png(elongation: float, S: int = SIZE) -> bytes:
                 pb = b_[x] * (1 - edge) + pb * edge
             r_[x], g_[x], b_[x] = pr, pg, pb
     return _to_png(R, G, B)
+
+
+# ── الشمس اليوم: السماء ومسار الشمس ────────────────────
+def _sky_colors(alt: float):
+    """لون السماء (فوق، تحت) حسب ارتفاع الشمس."""
+    night = ((8, 12, 35), (22, 30, 64))
+    dusk = ((38, 46, 105), (245, 140, 85))
+    day = ((55, 125, 215), (175, 212, 245))
+    if alt <= -8:
+        return night
+    if alt <= 2:
+        t = (alt + 8) / 10
+        return _mix(night[0], dusk[0], t), _mix(night[1], dusk[1], t)
+    if alt <= 12:
+        t = (alt - 2) / 10
+        return _mix(dusk[0], day[0], t), _mix(dusk[1], day[1], t)
+    return day
+
+
+def sun_png(curve: list[float], now_i: int, rise_i: int | None, set_i: int | None) -> bytes:
+    """curve: ارتفاع الشمس (درجات) لكل نقطة من اليوم المحلي من 12 بالليل لـ 12 بالليل.
+    now_i: مكان هسه ⋅ rise_i/set_i: الشروق والغروب (أو None)."""
+    W, H, top = 720, 300, 20
+    horizon = 205
+    n = len(curve)
+    alt_now = curve[now_i]
+    up, low = _sky_colors(alt_now)
+    pix = bytearray(W * H * 3)
+
+    def put(x, y, col, a=1.0):
+        if 0 <= x < W and 0 <= y < H:
+            i = (y * W + x) * 3
+            pix[i] = _clip(pix[i] * (1 - a) + col[0] * a)
+            pix[i + 1] = _clip(pix[i + 1] * (1 - a) + col[1] * a)
+            pix[i + 2] = _clip(pix[i + 2] * (1 - a) + col[2] * a)
+
+    for y in range(H):
+        if y < horizon:
+            c = _mix(up, low, (y / horizon) ** 1.4)
+        else:
+            c = _mix((26, 30, 40), (10, 12, 18), (y - horizon) / (H - horizon))
+        row = bytes((_clip(c[0]), _clip(c[1]), _clip(c[2]))) * W
+        pix[y * W * 3:(y + 1) * W * 3] = row
+    if alt_now < -4:                                         # نجوم بالليل
+        rnd = random.Random(7)
+        for _ in range(220):
+            x, y = rnd.randrange(W), rnd.randrange(horizon - 4)
+            v = rnd.randint(120, 255)
+            put(x, y, (v, v, v + 0 if v > 250 else v), min(1.0, (-4 - alt_now) / 8))
+    scale = (horizon - top - 10) / 90
+
+    def ypos(a):
+        return int(horizon - max(-22.0, a) * scale)
+    # مسار الشمس (فوق الأفق ذهبي، تحته باهت ومنقط)
+    prev = None
+    for k in range(n):
+        x = int(k * (W - 1) / (n - 1))
+        y = ypos(curve[k])
+        above = curve[k] > -0.833
+        if prev and (above or k % 3 == 0):
+            px, py = prev
+            steps = max(abs(x - px), abs(y - py), 1)
+            for s_ in range(steps + 1):
+                xx = px + (x - px) * s_ // steps
+                yy = py + (y - py) * s_ // steps
+                for dy in (-1, 0, 1):
+                    put(xx, yy + dy, (255, 214, 110) if above else (150, 150, 185), 0.9 if above else 0.45)
+        prev = (x, y)
+    # الأفق
+    for x in range(W):
+        put(x, horizon, (210, 200, 190), 0.6)
+    # علامات الساعات: 0، 3، 6 … 24 ⋅ والأرقام 6 و12 و18
+    for h in range(0, 25, 3):
+        x = min(W - 1, int(h / 24 * (W - 1)))
+        for y in range(horizon + 1, horizon + (10 if h % 6 == 0 else 5)):
+            put(x, y, (200, 200, 210), 0.7)
+        if h in (6, 12, 18):
+            label = str(h)
+            for nch, ch in enumerate(label):
+                for ry, rowbits in enumerate(_DIGITS[ch]):
+                    for rx, bit in enumerate(rowbits):
+                        if bit == "1":
+                            for yy in range(2):
+                                for xx in range(2):
+                                    put(x - len(label) * 4 + nch * 8 + rx * 2 + xx, horizon + 16 + ry * 2 + yy,
+                                        (220, 220, 230))
+    # الشروق والغروب: مثلث صغير على الأفق
+    for idx in (rise_i, set_i):
+        if idx is None:
+            continue
+        x = int(idx * (W - 1) / (n - 1))
+        for k in range(7):
+            for dx in range(-k, k + 1):
+                put(x + dx, horizon - 8 + k, (255, 150, 70), 0.95)
+    # الشمس هسه ويه هالة
+    sx, sy = int(now_i * (W - 1) / (n - 1)), ypos(alt_now)
+    bright = 1.0 if alt_now > -0.833 else 0.45
+    for y in range(sy - 46, sy + 47):
+        for x in range(sx - 46, sx + 47):
+            d = math.hypot(x - sx, y - sy)
+            if d <= 11:
+                put(x, y, _mix((255, 250, 225), (255, 200, 90), d / 11), bright)
+            elif d < 46:
+                put(x, y, (255, 205, 110), ((46 - d) / 35) ** 2 * 0.55 * bright)
+    return encode_png(W, H, pix)

@@ -168,6 +168,9 @@ async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
         elif kind == "sp" and len(parts) == 4:
             from zhoo.systems import space
             await space.on_button(q, msg, svc, bot, parts[1], parts[2], parts[3])
+        elif kind == "ss" and len(parts) == 2:
+            from zhoo.systems import sky
+            await sky.on_solar_button(q, msg, svc, bot, parts[1])
         elif kind == "mk" and len(parts) == 3:
             from zhoo.systems import market
             await market.on_button(q, msg, svc, parts[1], parts[2])
