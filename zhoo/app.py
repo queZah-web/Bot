@@ -61,6 +61,7 @@ async def _post_init(app: Application) -> None:
         app.job_queue.run_daily(reports.weekly_job, time=dtime(9, 13), days=(0,), name="weekly_report")
         app.job_queue.run_repeating(extras.azkar_job, interval=3 * 3600, first=600, name="azkar")
         app.job_queue.run_repeating(guardian.night_job, interval=60, first=30, name="night_mode")
+        app.job_queue.run_repeating(bazaar.sales_job, interval=30, first=20, name="item_sales")
         # تهاني أعياد الميلاد كل يوم 07:07 بتوقيت بغداد، وإرجاع التذكيرات اللي ما وصلت
         app.job_queue.run_daily(moments.birthday_job, time=dtime(4, 7), name="birthdays")
         await moments.restore_reminders(app)

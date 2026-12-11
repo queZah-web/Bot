@@ -40,6 +40,12 @@ BAG_PAGE = 8
 OWNER_OFF = 10
 OWNER_CUT = 5
 DAILY = 86400
+# البيع: (النسبة من السعر، الانتظار بالثواني) ⋅ أعلى سعر بيع (85% + 3% زبون كريم) أقل من أرخص شراء (90%)
+SELL_TIERS = {"now": (60, 0), "wait": (75, 600), "slow": (85, 1800)}
+BONUS_PCT, BONUS_CHANCE = 3, 0.10
+MAX_PENDING = 10
+TIER_WORDS = {"فوري": "now", "فورا": "now", "فوراً": "now", "بتاني": "wait", "بتأني": "wait", "عادي": "wait",
+              "بصبر": "slow", "صبر": "slow", "غالي": "slow", "اغلى": "slow", "أغلى": "slow"}
 CAT_SHORT = {"weapon": "⚔️ أسلحة", "armor": "🛡 دروع", "potion": "🧪 جرعات", "book": "📜 كتب",
              "treasure": "👑 تحف", "material": "💠 مواد", "creature": "🥚 مخلوقات"}
 
@@ -66,7 +72,10 @@ async def have(svc: Services, user_id: int, code: str) -> int:
 
 
 async def bag_value(svc: Services, user_id: int) -> int:
-    return sum(it.sell_price * q for it, q in await bag(svc, user_id))
+    """قيمة الحقيبة بالبيع الفوري + المبيعات اللي بالانتظار."""
+    waiting = await svc.db.fetchval("SELECT COALESCE(SUM(total), 0) FROM item_sales WHERE user_id = ?", (user_id,),
+                                    default=0)
+    return sum(it.sell_price * q for it, q in await bag(svc, user_id)) + waiting
 
 
 async def bag_power(svc: Services, user_id: int) -> int:
@@ -169,6 +178,94 @@ async def sell(svc: Services, user_id: int, item: I.Item, qty: int) -> tuple[str
             return "none", 0
         await svc.economy.change_in(conn, GLOBAL, user_id, total, "item_sell", item.code)
     return "ok", total
+
+
+def tier_price(item: I.Item, tier: str) -> int:
+    return item.price * SELL_TIERS[tier][0] // 100
+
+
+def _mins(tier: str) -> int:
+    return SELL_TIERS[tier][1] // 60
+
+
+async def pending(svc: Services, user_id: int) -> list:
+    return await svc.db.fetchall("SELECT * FROM item_sales WHERE user_id = ? ORDER BY ready_at", (user_id,))
+
+
+async def sell_later(svc: Services, user_id: int, item: I.Item, qty: int, tier: str,
+                     chat_id: int | None = None, thread_id: int | None = None) -> tuple[str, int, int]:
+    """يعرض الغرض عند التاجر بسعر أعلى: يطلع من الحقيبة هسه، والفلوس توصل بعد الانتظار.
+    يرجع (النتيجة، المجموع، الثواني) ⋅ النتيجة: ok, none, busy."""
+    if qty < 1:
+        return "none", 0, 0
+    total = tier_price(item, tier) * qty
+    wait = SELL_TIERS[tier][1]
+    async with svc.db.transaction() as conn:
+        cur = await conn.execute("SELECT COUNT(*) FROM item_sales WHERE user_id = ?", (user_id,))
+        if (await cur.fetchone())[0] >= MAX_PENDING:
+            return "busy", 0, 0
+        if not await _take(conn, user_id, item.code, qty):
+            return "none", 0, 0
+        await conn.execute(
+            "INSERT INTO item_sales (user_id, code, qty, total, tier, chat_id, thread_id, created_at, ready_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (user_id, item.code, qty, total, tier, chat_id, thread_id, now(), now() + wait))
+    return "ok", total, wait
+
+
+async def cancel_sale(svc: Services, user_id: int, sale_id: int) -> str:
+    try:
+        async with svc.db.transaction() as conn:
+            cur = await conn.execute("SELECT code, qty FROM item_sales WHERE id = ? AND user_id = ?", (sale_id, user_id))
+            row = await cur.fetchone()
+            if row is None:
+                return "gone"
+            cur = await conn.execute("DELETE FROM item_sales WHERE id = ? AND user_id = ?", (sale_id, user_id))
+            if cur.rowcount != 1:
+                return "gone"
+            if not await _add(conn, user_id, row[0], row[1], 0):
+                raise _Full
+    except _Full:
+        return "full"
+    return "ok"
+
+
+async def settle_sales(svc: Services, at: int | None = None) -> list[dict]:
+    """يكمّل المبيعات اللي خلص وقتها. يرجع اللي خلصت (حتى نبلغ أصحابها)."""
+    at = now() if at is None else at
+    rows = await svc.db.fetchall("SELECT * FROM item_sales WHERE ready_at <= ? ORDER BY ready_at LIMIT 200", (at,))
+    done = []
+    for r in rows:
+        item = I.from_code(r["code"])
+        bonus = 0
+        if r["tier"] != "now" and item and random.random() < BONUS_CHANCE:
+            bonus = item.price * BONUS_PCT // 100 * r["qty"]
+        async with svc.db.transaction() as conn:
+            cur = await conn.execute("DELETE FROM item_sales WHERE id = ?", (r["id"],))
+            if cur.rowcount != 1:
+                continue
+            await svc.economy.change_in(conn, GLOBAL, r["user_id"], r["total"] + bonus, "item_sell", r["code"])
+        done.append({**dict(r), "bonus": bonus, "name": item.name if item else r["code"]})
+    return done
+
+
+async def sales_job(context) -> None:
+    from zhoo.core.context import get_services
+    from zhoo.systems import botstate
+    svc = get_services(context)
+    for d in await settle_sales(svc):
+        if not d["chat_id"] or await botstate.is_quiet(svc, d["chat_id"]):
+            continue
+        name = await _owner_name(svc, d["user_id"])
+        text = T.IT_SALE_DONE.format(who=mention(d["user_id"], name), name=d["name"], n=d["qty"],
+                                     total=_n(d["total"] + d["bonus"]))
+        if d["bonus"]:
+            text += "\n" + T.IT_SALE_BONUS.format(bonus=_n(d["bonus"]))
+        kw = {"message_thread_id": d["thread_id"]} if d["thread_id"] else {}
+        try:
+            await context.bot.send_message(d["chat_id"], text, **kw)
+        except TelegramError as e:
+            log.info("ما گدرت أبلغ بالبيعة %s: %s", d["id"], e)
 
 
 async def give(svc: Services, giver: int, target: int, item: I.Item, qty: int) -> str:
@@ -311,7 +408,8 @@ def _item_render(item: I.Item):
     return lambda: A.item_png(item, _item_lines(item))
 
 
-async def item_caption(svc: Services, user_id: int, item: I.Item, pct: int = 0, note: str = "") -> str:
+async def item_caption(svc: Services, user_id: int, item: I.Item, pct: int = 0, note: str = "",
+                       extra: str = "") -> str:
     lines = [T.title(item.name, B.CATEGORIES[item.category][1]), T.LINE,
              T.IT_CARD_RARITY.format(icon=item.rarity_icon, rarity=item.rarity_name, cat=_cat_label(item.category)),
              f"<i>{item.description}</i>", T.LINE,
@@ -326,6 +424,8 @@ async def item_caption(svc: Services, user_id: int, item: I.Item, pct: int = 0, 
     if n:
         lines.append(T.IT_CARD_HAVE.format(n=n))
     lines.append(T.IT_CARD_CODE.format(code=item.code))
+    if extra:
+        lines += [T.LINE, extra]
     if note:
         lines += [T.LINE, note]
     return "\n".join(lines)
@@ -346,32 +446,58 @@ async def shop_item_view(svc: Services, user_id: int, shop: I.Shop, item: I.Item
 
 
 async def bag_item_view(svc: Services, owner: int, item: I.Item, note: str = ""):
-    cap = await item_caption(svc, owner, item, note=note)
     n = await have(svc, owner, item.code)
+    sell_lines = ""
+    if n:
+        sell_lines = "\n".join([
+            T.IT_SELL_HEAD,
+            T.IT_SELL_NOW_LINE.format(price=_n(tier_price(item, "now"))),
+            T.IT_SELL_WAIT_LINE.format(mins=_mins("wait"), price=_n(tier_price(item, "wait"))),
+            T.IT_SELL_SLOW_LINE.format(mins=_mins("slow"), price=_n(tier_price(item, "slow")), bonus=BONUS_PCT)])
+    cap = await item_caption(svc, owner, item, note=note, extra=sell_lines)
     rows = []
     if n:
-        sell = [Btn(T.IT_BTN_SELL1.format(price=_n(item.sell_price)), callback_data=f"it:s:{item.code}:{owner}")]
+        c = item.code
+        rows.append([Btn(T.IT_BTN_SELL_NOW.format(price=_n(tier_price(item, "now"))), callback_data=f"it:s:{c}:{owner}")])
+        rows.append([Btn(T.IT_BTN_SELL_WAIT.format(mins=_mins("wait"), price=_n(tier_price(item, "wait"))),
+                         callback_data=f"it:m:{c}:{owner}"),
+                     Btn(T.IT_BTN_SELL_SLOW.format(mins=_mins("slow"), price=_n(tier_price(item, "slow"))),
+                         callback_data=f"it:l:{c}:{owner}")])
         if n > 1:
-            sell.append(Btn(T.IT_BTN_SELL_ALL.format(n=n), callback_data=f"it:S:{item.code}:{owner}"))
-        rows.append(sell)
+            rows.append([Btn(T.IT_BTN_SELL_ALL_NOW.format(n=n, price=_n(tier_price(item, "now") * n)),
+                             callback_data=f"it:S:{c}:{owner}")])
         if item.type == "chest":
             rows.append([Btn(T.IT_BTN_OPEN, callback_data=f"it:x:{item.code}:{owner}")])
     rows.append([Btn(T.IT_BTN_BAG_BACK, callback_data=f"it:B:{owner}:1")])
     return cap, InlineKeyboardMarkup(rows), _item_key(item), _item_render(item)
 
 
-async def bag_view(svc: Services, owner: int, who: str, name: str, page: int = 1, note: str = ""):
-    items = await bag(svc, owner)
-    if not items:
+async def bag_view(svc: Services, owner: int, who: str, name: str, page: int = 1, note: str = "",
+                   cat: str = "all"):
+    every = await bag(svc, owner)
+    waiting = await pending(svc, owner)
+    sales_btn = [Btn(T.IT_BTN_SALES.format(n=len(waiting)), callback_data=f"it:P:{owner}:0")] if waiting else []
+    if not every:
         empty = T.IT_BAG_EMPTY.format(who=who)
-        return (f"{note}\n{T.LINE}\n{empty}" if note else empty), None, None, None
+        text = f"{note}\n{T.LINE}\n{empty}" if note else empty
+        if waiting:
+            text += "\n" + T.IT_BAG_PENDING.format(n=len(waiting), total=_n(sum(r["total"] for r in waiting)))
+        return text, (InlineKeyboardMarkup([sales_btn]) if sales_btn else None), None, None
+    cats = [c for c in I.CAT_KEYS if any(i.category == c for i, _ in every)]
+    cat = cat if cat in cats else "all"
+    items = every if cat == "all" else [(i, q) for i, q in every if i.category == cat]
     pages = (len(items) + BAG_PAGE - 1) // BAG_PAGE
     page = min(max(1, page), pages)
     chunk = items[(page - 1) * BAG_PAGE: page * BAG_PAGE]
     lines = [T.IT_BAG_HEAD, T.IT_BAG_WHO.format(who=who), T.LINE,
-             T.IT_BAG_STATS.format(kinds=len(items), count=_n(sum(q for _, q in items)),
-                                   power=_n(sum(i.power * q for i, q in items)),
-                                   value=_n(sum(i.sell_price * q for i, q in items))), T.LINE]
+             T.IT_BAG_STATS.format(kinds=len(every), count=_n(sum(q for _, q in every)),
+                                   power=_n(sum(i.power * q for i, q in every)),
+                                   value=_n(sum(i.sell_price * q for i, q in every)))]
+    if waiting:
+        lines.append(T.IT_BAG_PENDING.format(n=len(waiting), total=_n(sum(r["total"] for r in waiting))))
+    lines.append(T.LINE)
+    if cat != "all":
+        lines.append(T.IT_SHOP_VIEW.format(view=_cat_label(cat)))
     first = (page - 1) * BAG_PAGE
     for n, (it, q) in enumerate(chunk, first + 1):
         lines.append(T.IT_BAG_LINE.format(n=n, icon=it.rarity_icon, name=it.name, qty=q))
@@ -386,10 +512,19 @@ async def bag_view(svc: Services, owner: int, who: str, name: str, page: int = 1
     if pages > 1:
         nav = []
         if page > 1:
-            nav.append(Btn(T.IT_BTN_PREV, callback_data=f"it:B:{owner}:{page - 1}"))
+            nav.append(Btn(T.IT_BTN_PREV, callback_data=f"it:B:{owner}:{page - 1}.{cat}"))
         if page < pages:
-            nav.append(Btn(T.IT_BTN_NEXT, callback_data=f"it:B:{owner}:{page + 1}"))
+            nav.append(Btn(T.IT_BTN_NEXT, callback_data=f"it:B:{owner}:{page + 1}.{cat}"))
         rows.append(nav)
+    if len(cats) > 1:
+        tabs = [Btn(("• " if cat == "all" else "") + T.IT_BTN_ALL, callback_data=f"it:B:{owner}:1.all")]
+        tabs += [Btn(("• " if cat == c else "") + CAT_SHORT[c], callback_data=f"it:B:{owner}:1.{c}") for c in cats]
+        rows += [tabs[i:i + 4] for i in range(0, len(tabs), 4)]
+    tools = list(sales_btn)
+    if any(i.rarity == "common" for i, _ in every):
+        tools.append(Btn(T.IT_BTN_QUICK, callback_data=f"it:K:{owner}:common"))
+    if tools:
+        rows.append(tools)
     sig = hashlib.sha1("|".join(f"{i.code}{q}" for i, q in chunk).encode()).hexdigest()[:16]
     from zhoo.systems.pictures import safe_name
     title = T.IT_BAG_TITLE.format(name=safe_name(name, "مسافر"))
@@ -397,6 +532,47 @@ async def bag_view(svc: Services, owner: int, who: str, name: str, page: int = 1
                                  .replace("📄 ", ""), badges=[T.IT_BAG_BADGE.format(qty=q) for _, q in chunk],
                                  theme="zhoo", seed=owner & 0xFFFF))
     return "\n".join(lines), InlineKeyboardMarkup(rows), f"it1:bag:{sig}:{page}", render
+
+
+async def sales_view(svc: Services, owner: int, who: str, note: str = ""):
+    rows = await pending(svc, owner)
+    if not rows:
+        text = T.IT_SALES_EMPTY.format(who=who)
+        kb = InlineKeyboardMarkup([[Btn(T.IT_BTN_BAG_BACK, callback_data=f"it:B:{owner}:1")]])
+        return (f"{note}\n{T.LINE}\n{text}" if note else text), kb, None, None
+    lines = [T.IT_SALES_HEAD, T.IT_BAG_WHO.format(who=who), T.LINE]
+    btns = []
+    for n, r in enumerate(rows, 1):
+        it = I.from_code(r["code"])
+        lines.append(T.IT_SALES_LINE.format(n=n, icon=it.rarity_icon if it else "▫️", name=it.name if it else r["code"],
+                                            qty=r["qty"], total=_n(r["total"]),
+                                            left=duration(max(0, r["ready_at"] - now()))))
+        btns.append(Btn(T.IT_BTN_SALE_CANCEL.format(n=n), callback_data=f"it:c:{r['id']}:{owner}"))
+    lines += [T.LINE, T.IT_SALES_TOTAL.format(total=_n(sum(r["total"] for r in rows))), T.IT_SALES_TIP]
+    if note:
+        lines += [T.LINE, note]
+    kb = [btns[i:i + 4] for i in range(0, len(btns), 4)]
+    kb.append([Btn(T.IT_BTN_BAG_BACK, callback_data=f"it:B:{owner}:1")])
+    return "\n".join(lines), InlineKeyboardMarkup(kb), None, None
+
+
+async def quick_total(svc: Services, owner: int, rarity: str) -> tuple[int, int]:
+    rows = [(i, q) for i, q in await bag(svc, owner) if i.rarity == rarity]
+    return sum(q for _, q in rows), sum(tier_price(i, "now") * q for i, q in rows)
+
+
+async def quick_sell(svc: Services, owner: int, rarity: str) -> tuple[int, int]:
+    """يبيع كل أغراض الندرة هاي فوري، بمعاملة وحدة."""
+    rows = [(i, q) for i, q in await bag(svc, owner) if i.rarity == rarity]
+    count = total = 0
+    async with svc.db.transaction() as conn:
+        for it, q in rows:
+            if await _take(conn, owner, it.code, q):
+                count += q
+                total += tier_price(it, "now") * q
+        if total:
+            await svc.economy.change_in(conn, GLOBAL, owner, total, "item_sell", f"quick:{rarity}")
+    return count, total
 
 
 # ── الإرسال ─────────────────────────────────────────
@@ -485,32 +661,64 @@ async def cmd_bag(cx: CommandContext) -> None:
 
 
 def _code_qty(args: list[str]) -> tuple[I.Item | None, int | None]:
+    item, qty, _ = _sell_args(args)
+    return item, qty
+
+
+def _sell_args(args: list[str]) -> tuple[I.Item | None, int | None, str]:
+    """الرمز + العدد (أو الكل) + طريقة البيع (فوري/بتأني/بصبر)، بأي ترتيب بعد الرمز."""
     item = I.from_code(args[0]) if args else None
-    if len(args) < 2:
-        return item, 1
-    a = args[1]
-    if a in ("الكل", "كلها", "كله"):
-        return item, -1
-    return item, int(a) if a.isdigit() and 0 < int(a) <= MAX_QTY else None
+    qty, tier = 1, "now"
+    for a in args[1:]:
+        from zhoo.core.normalize import normalize
+        w = TIER_WORDS.get(a) or TIER_WORDS.get(normalize(a))
+        if w:
+            tier = w
+        elif a in ("الكل", "كلها", "كله"):
+            qty = -1
+        elif a.isdigit() and 0 < int(a) <= MAX_QTY:
+            qty = int(a)
+        else:
+            return item, None, tier
+    return item, qty, tier
 
 
-@registry.command("item_sell", ("بيع غرض", "بيع الغرض"), section=S, args="text", usage="الرمز + العدد (أو الكل)",
-                  description="تبيع غرض للتاجر بـ 60% من سعره", order=64)
+@registry.command("item_sell", ("بيع غرض", "بيع الغرض"), section=S, args="text",
+                  usage="الرمز + العدد + (فوري أو بتأني أو بصبر)",
+                  description="تبيع للتاجر: فوري بـ 60%، أو بسعر أعلى بعد 10 أو 30 دقيقة", order=64)
 async def cmd_sell(cx: CommandContext) -> None:
     if not await economy._guard(cx):
         return
-    item, qty = _code_qty(cx.args)
+    item, qty, tier = _sell_args(cx.args)
     if item is None or qty is None:
-        await cx.reply(T.IT_SELL_BAD)
+        await cx.reply(T.IT_SELL_BAD2)
         return
     n = await have(cx.services, cx.user.id, item.code)
     qty = n if qty == -1 else qty
+    if tier != "now":
+        thread = cx.message.message_thread_id if getattr(cx.message, "is_topic_message", False) else None
+        result, total, wait = await sell_later(cx.services, cx.user.id, item, qty, tier, cx.chat.id, thread)
+        if result == "busy":
+            await cx.reply(T.BULLET + " " + T.IT_A_PENDING_FULL.format(n=MAX_PENDING))
+        elif result != "ok":
+            await cx.reply(T.IT_NOT_OWNED.format(have=n))
+        else:
+            await cx.reply(T.IT_LISTED.format(n=qty, name=item.name, total=_n(total), left=duration(wait)))
+        return
     result, total = await sell(cx.services, cx.user.id, item, qty)
     if result != "ok":
         await cx.reply(T.IT_NOT_OWNED.format(have=n))
         return
     cash = (await cx.services.economy.wallet(GLOBAL, cx.user.id))["balance"]
     await cx.reply(T.IT_SOLD.format(n=qty, name=item.name, total=_n(total), cash=_n(cash)))
+
+
+@registry.command("item_sales", ("مبيعاتي", "مبيعاتي بالانتظار"), section=S,
+                  description="أغراضك المعروضة عند التاجر وشكد باقي حتى تنباع ⏳", order=64)
+async def cmd_sales(cx: CommandContext) -> None:
+    if not await economy._guard(cx):
+        return
+    await _send(cx, await sales_view(cx.services, cx.user.id, mention(cx.user.id, cx.user.full_name)))
 
 
 @registry.command("item_give", ("اهداء غرض", "إهداء غرض", "اهدي غرض"), section=S, args="text",
@@ -698,15 +906,57 @@ async def on_button(q, msg: Message, svc: Services, bot, action: str, a: str, b:
         await q.answer()
         await _show(msg, svc, bot, await bag_item_view(svc, uid, got, _gift_note(user, got)))
         return
-    if action == "B":
+    if action in ("B", "P", "K", "Y"):
         if not a.lstrip("-").isdigit():
             await q.answer()
             return
         owner = int(a)
-        await q.answer()
         name = user.full_name if owner == uid else (await _owner_name(svc, owner))
         who = mention(owner, name)
-        await _show(msg, svc, bot, await bag_view(svc, owner, who, name, int(b) if b.isdigit() else 1))
+        if action == "B":
+            page_s, _, cat = b.partition(".")
+            await q.answer()
+            await _show(msg, svc, bot, await bag_view(svc, owner, who, name, int(page_s) if page_s.isdigit() else 1,
+                                                      cat=cat or "all"))
+            return
+        if action == "P":
+            await q.answer()
+            await _show(msg, svc, bot, await sales_view(svc, owner, who))
+            return
+        if owner != uid:
+            await q.answer(T.IT_A_NOT_YOURS, show_alert=True)
+            return
+        if b != "common":
+            await q.answer()
+            return
+        if action == "K":
+            n, total = await quick_total(svc, uid, b)
+            if not n:
+                await q.answer(T.IT_QUICK_NONE, show_alert=True)
+                return
+            await q.answer()
+            kb = InlineKeyboardMarkup([[Btn(T.IT_BTN_YES, callback_data=f"it:Y:{uid}:{b}"),
+                                        Btn(T.IT_BTN_NO, callback_data=f"it:B:{uid}:1")]])
+            await _show(msg, svc, bot, (T.IT_QUICK_ASK.format(n=n, total=_n(total)), kb, None, None))
+            return
+        n, total = await quick_sell(svc, uid, b)
+        if not n:
+            await q.answer(T.IT_QUICK_NONE, show_alert=True)
+            return
+        await q.answer()
+        await _show(msg, svc, bot, await bag_view(svc, uid, who, name, 1, T.IT_QUICK_DONE.format(n=n, total=_n(total))))
+        return
+    if action == "c":
+        if not a.isdigit() or not b.lstrip("-").isdigit():
+            await q.answer()
+            return
+        if int(b) != uid:
+            await q.answer(T.IT_A_NOT_YOURS, show_alert=True)
+            return
+        result = await cancel_sale(svc, uid, int(a))
+        await q.answer({"ok": T.IT_A_SALE_CANCELLED, "gone": T.IT_A_SALE_GONE, "full": T.IT_A_FULL}[result],
+                       show_alert=result != "ok")
+        await _show(msg, svc, bot, await sales_view(svc, uid, mention(uid, user.full_name)))
         return
     item = I.from_code(a)
     if item is None or not b.lstrip("-").isdigit():
@@ -733,6 +983,21 @@ async def on_button(q, msg: Message, svc: Services, bot, action: str, a: str, b:
             await _show(msg, svc, bot, await bag_view(svc, uid, mention(uid, user.full_name), user.full_name, 1,
                                                       T.IT_SOLD.format(n=qty, name=item.name, total=_n(total),
                                                                        cash=_n((await svc.economy.wallet(GLOBAL, uid))["balance"]))))
+        return
+    if action in ("m", "l"):
+        tier = "wait" if action == "m" else "slow"
+        thread = getattr(msg, "message_thread_id", None) if getattr(msg, "is_topic_message", False) else None
+        result, total, wait = await sell_later(svc, uid, item, 1, tier, msg.chat.id, thread)
+        if result != "ok":
+            await q.answer(T.IT_A_PENDING_FULL.format(n=MAX_PENDING) if result == "busy" else T.IT_A_NONE,
+                           show_alert=True)
+            return
+        await q.answer(T.IT_A_LISTED.format(name=item.name, total=_n(total), left=duration(wait)))
+        note = T.IT_LISTED.format(n=1, name=item.name, total=_n(total), left=duration(wait))
+        if await have(svc, uid, item.code):
+            await _show(msg, svc, bot, await bag_item_view(svc, uid, item, note))
+        else:
+            await _show(msg, svc, bot, await bag_view(svc, uid, mention(uid, user.full_name), user.full_name, 1, note))
         return
     if action == "x" and item.type == "chest":
         got = await open_chest(svc, uid, item)

@@ -336,3 +336,112 @@ def test_planet_card_and_dims_have_shop_buttons():
     p = space.U.planet(2, 1250)
     kb = space.planet_keyboard(p, None, 100)
     assert "it:v:p.2-1250:all" in _data(kb)
+
+
+# ── البيع: فوري أو بسعر أعلى ⏳ ──
+def test_sell_tiers_never_beat_buying():
+    for t in I.TYPE_KEYS:
+        for r in B.RARITY_ORDER:
+            it = I.make(t, ("c", "common"), 0, 0, r, 1023)
+            cheapest_buy = Z.perks.apply(it.price, 10)               # أعلى خصم ممكن
+            best_sell = Z.tier_price(it, "slow") + it.price * Z.BONUS_PCT // 100
+            assert Z.tier_price(it, "now") < Z.tier_price(it, "wait") < Z.tier_price(it, "slow")
+            assert best_sell < cheapest_buy
+
+
+async def test_sell_later_waits_then_pays(env, shots):
+    svc = env[0]
+    await _setup(env)
+    it = I.make("crown", ("c", "common"), 0, 0, "epic", 500)
+    await _give_item(svc, ALI, it, 3)
+    out = await _say(env, ALI, f"بيع غرض {it.code} 2 بصبر")
+    assert "عرضت" in out and await Z.have(svc, ALI, it.code) == 1
+    assert (await svc.economy.wallet(GLOBAL, ALI))["balance"] == 0
+    total = Z.tier_price(it, "slow") * 2
+    assert (await market.net_worth(svc, GROUP, ALI))["items"] == total + it.sell_price   # المعروض ينحسب
+    assert await Z.settle_sales(svc) == []                                   # بعده ما خلص
+    done = await Z.settle_sales(svc, at=Z.now() + 1801)
+    assert len(done) == 1
+    got = (await svc.economy.wallet(GLOBAL, ALI))["balance"]
+    assert got in (total, total + it.price * Z.BONUS_PCT // 100 * 2)
+    assert not await Z.pending(svc, ALI)
+    await _books_ok(svc, ALI)
+
+
+async def test_sell_later_buttons_and_cancel(env, shots):
+    svc = env[0]
+    await _setup(env)
+    it = I.make("ring", ("c", "common"), 0, 0, "rare", 300)
+    await _give_item(svc, ALI, it, 2)
+    await _say(env, ALI, f"غرض {it.code}")
+    data = _data(shots[-1].kb)
+    assert f"it:m:{it.code}:{ALI}" in data and f"it:l:{it.code}:{ALI}" in data and f"it:s:{it.code}:{ALI}" in data
+    assert "البيع" in shots[-1].caption and "فوري" in shots[-1].caption
+    assert "مو حقيبتك" in (await _press(env, SARA, f"it:m:{it.code}:{ALI}"))[-1]
+    alerts = await _press(env, ALI, f"it:m:{it.code}:{ALI}")
+    assert "عرضت" in alerts[0] and await Z.have(svc, ALI, it.code) == 1
+    sale = (await Z.pending(svc, ALI))[0]
+    assert sale["tier"] == "wait" and sale["total"] == Z.tier_price(it, "wait")
+    await _say(env, ALI, "مبيعاتي")
+    assert f"it:c:{sale['id']}:{ALI}" in _data(env[1].last_kw["reply_markup"])
+    assert "مو حقيبتك" in (await _press(env, SARA, f"it:c:{sale['id']}:{ALI}"))[-1]
+    alerts = await _press(env, ALI, f"it:c:{sale['id']}:{ALI}")
+    assert "انلغى" in alerts[0] and await Z.have(svc, ALI, it.code) == 2
+    assert "خلصت" in (await _press(env, ALI, f"it:c:{sale['id']}:{ALI}"))[0]
+    assert await Z.settle_sales(svc, at=Z.now() + 10_000) == []
+    assert (await svc.economy.wallet(GLOBAL, ALI))["balance"] == 0
+
+
+async def test_pending_limit(env, shots):
+    svc = env[0]
+    await _setup(env)
+    it = I.make("herb", ("c", "common"), 0, 0, "common", 1)
+    await _give_item(svc, ALI, it, 20)
+    for _ in range(Z.MAX_PENDING):
+        assert (await Z.sell_later(svc, ALI, it, 1, "wait"))[0] == "ok"
+    assert (await Z.sell_later(svc, ALI, it, 1, "wait"))[0] == "busy"
+    assert "بالانتظار" in await _say(env, ALI, f"بيع غرض {it.code} بتأني")
+    assert await Z.have(svc, ALI, it.code) == 20 - Z.MAX_PENDING
+
+
+async def test_bag_filter_tabs_and_quick_sell(env, shots):
+    svc = env[0]
+    await _setup(env)
+    c1 = I.make("herb", ("c", "common"), 0, 0, "common", 100)
+    c2 = I.make("sword", ("c", "common"), 1, 1, "common", 200)
+    keep = I.make("crown", ("c", "common"), 0, 0, "legendary", 200)
+    for it, q in ((c1, 3), (c2, 1), (keep, 1)):
+        await _give_item(svc, ALI, it, q)
+    await _say(env, ALI, "حقيبتي")
+    data = _data(shots[-1].kb)
+    assert f"it:B:{ALI}:1.weapon" in data and f"it:K:{ALI}:common" in data
+    await _press(env, ALI, f"it:B:{ALI}:1.weapon")
+    assert c2.name in shots[-1].caption and c1.name not in shots[-1].caption
+    assert "مو حقيبتك" in (await _press(env, SARA, f"it:Y:{ALI}:common"))[-1]
+    alerts = await _press(env, ALI, f"it:K:{ALI}:common")
+    assert "متأكد" in alerts[-1]
+    await _press(env, ALI, f"it:Y:{ALI}:common")
+    want = Z.tier_price(c1, "now") * 3 + Z.tier_price(c2, "now")
+    assert (await svc.economy.wallet(GLOBAL, ALI))["balance"] == want
+    assert [i for i, _ in await Z.bag(svc, ALI)] == [keep]
+    await _books_ok(svc, ALI)
+
+
+def test_sell_args_any_order():
+    it = I.make("herb", ("c", "common"), 0, 0, "common", 1)
+    assert Z._sell_args([it.code]) == (it, 1, "now")
+    assert Z._sell_args([it.code, "بتأني", "3"]) == (it, 3, "wait")
+    assert Z._sell_args([it.code, "الكل", "بصبر"]) == (it, -1, "slow")
+    assert Z._sell_args([it.code, "شي"])[1] is None
+
+
+async def test_sales_job_notifies_in_chat(env, shots):
+    svc, bot, ctx = env
+    await _setup(env)
+    it = I.make("ring", ("c", "common"), 0, 0, "rare", 300)
+    await _give_item(svc, ALI, it)
+    await Z.sell_later(svc, ALI, it, 1, "wait", GROUP, None)
+    await svc.db.execute("UPDATE item_sales SET ready_at = 0")
+    await Z.sales_job(ctx)
+    assert "انباع غرضك" in bot.sent[-1] and not await Z.pending(svc, ALI)
+    assert (await svc.economy.wallet(GLOBAL, ALI))["balance"] >= Z.tier_price(it, "wait")

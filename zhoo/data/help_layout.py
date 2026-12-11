@@ -138,7 +138,7 @@ LAYOUT: dict[str, list[tuple[str, list[str]]]] = {
         ("الإمبراطورية", ["space_mine", "space_theirs", "space_emperors"]),
         ("الأبعاد", ["dims", "dims_market", "dims_travel", "dims_cargo", "dims_upgrade"]),
         ("متجر التاجر", ["item_shop", "planet_shop", "item_card", "item_guide", "item_daily"]),
-        ("الحقيبة والقوة", ["item_bag", "item_sell", "item_give", "item_open", "item_power", "item_top"]),
+        ("الحقيبة والقوة", ["item_bag", "item_sell", "item_sales", "item_give", "item_open", "item_power", "item_top"]),
         ("السماء والمعلومات", ["moon", "sun", "qibla", "distance", "solar_system", "planet_age", "planet_weight",
                                "cosmic_fact"]),
     ],

@@ -291,6 +291,7 @@ async def reset(svc: Services, uid: int, actor: int) -> None:
         await conn.execute("DELETE FROM space_planets WHERE chat_id = ? AND owner_id = ?", (GLOBAL, uid))
         await conn.execute("DELETE FROM player_stats WHERE user_id = ?", (uid,))
         await conn.execute("DELETE FROM item_bag WHERE user_id = ?", (uid,))
+        await conn.execute("DELETE FROM item_sales WHERE user_id = ?", (uid,))
 
 
 @registry.command("dev_reset", ("تصفير حسابه", "تصفير حساب"), section=S, min_rank=Rank.DEVELOPER, where="any",
