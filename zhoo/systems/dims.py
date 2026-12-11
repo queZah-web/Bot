@@ -304,6 +304,7 @@ async def home_view(svc: Services, chat_id: int, user_id: int, who: str, note: s
           if d.key != st["dim"] or st["dest"]]
     rows = [kb[i:i + 2] for i in range(0, len(kb), 2)]
     rows.append([Btn(T.DM_BTN_MARKET, callback_data="dm:m:0"), Btn(T.DM_BTN_CARGO, callback_data="dm:c:0")])
+    rows.append([Btn(T.IT_BTN_SHOP, callback_data=f"it:v:d.{st['dest'] or st['dim']}:all")])
     return "\n".join(lines), InlineKeyboardMarkup(rows)
 
 

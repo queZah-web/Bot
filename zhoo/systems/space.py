@@ -119,7 +119,8 @@ def planet_keyboard(p: U.Planet, row, price: int) -> InlineKeyboardMarkup:
         if row["listed"]:
             kb.append([Btn(T.SP_BTN_BUY_LISTED.format(price=_n(row["listed"])), callback_data=f"sp:m:{g}:{i}")])
         kb.append([Btn(T.SP_BTN_SELL.format(price=_n(U.sell_price(p))), callback_data=f"sp:s:{g}:{i}")])
-    kb.append([Btn(T.SP_BTN_AROUND, callback_data=f"sp:P:{g}:{page_of(i)}")])
+    kb.append([Btn(T.SP_BTN_AROUND, callback_data=f"sp:P:{g}:{page_of(i)}"),
+               Btn(T.IT_BTN_PLANET_SHOP, callback_data=f"it:v:p.{g}-{i}:all")])
     kb.append([Btn(T.SP_BTN_EXPLORE, callback_data=f"sp:e:{g}:0"), Btn(T.SP_BTN_GALAXY, callback_data=f"sp:g:{g}:0")])
     return InlineKeyboardMarkup(kb)
 

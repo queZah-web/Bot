@@ -322,9 +322,9 @@ async def cmd_worth(cx: CommandContext) -> None:
 
 
 async def net_worth(svc: Services, chat_id: int, user_id: int) -> dict[str, int]:
-    """الثروة كاملة: الكاش + البنك + الأملاك + الكواكب + الأسهم."""
+    """الثروة كاملة: الكاش + البنك + الأملاك + الكواكب + الأسهم + الأغراض."""
     from zhoo.core import universe as U
-    from zhoo.systems import bank, space, stocks
+    from zhoo.systems import bank, bazaar, space, stocks
     acc = await bank.account(svc, chat_id, user_id)
     w = {
         "cash": await bank.cash(svc, chat_id, user_id),
@@ -332,6 +332,7 @@ async def net_worth(svc: Services, chat_id: int, user_id: int) -> dict[str, int]
         "assets": await assets_value(svc, chat_id, user_id),
         "planets": sum(U.market_price(p) for p in await space.owned_by(svc, chat_id, user_id)),
         "stocks": await stocks.portfolio_value(svc, chat_id, user_id),
+        "items": await bazaar.bag_value(svc, user_id),
     }
     w["total"] = sum(w.values())
     return w

@@ -180,6 +180,9 @@ async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
         elif kind == "tr" and len(parts) == 3:
             from zhoo.systems import trade
             await trade.on_button(q, msg, svc, parts[1], parts[2])
+        elif kind == "it" and len(parts) == 4:
+            from zhoo.systems import bazaar
+            await bazaar.on_button(q, msg, svc, bot, parts[1], parts[2], parts[3])
         elif kind == "sp" and len(parts) == 4:
             from zhoo.systems import space
             await space.on_button(q, msg, svc, bot, parts[1], parts[2], parts[3])

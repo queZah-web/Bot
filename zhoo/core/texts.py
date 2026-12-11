@@ -935,6 +935,7 @@ TX_KINDS = {
     "dim_buy": "🌀 شراء مورد", "dim_sell": "🌀 بيع مورد", "dim_travel": "🚀 رسوم سفر", "dim_upgrade": "📦 توسيع المخزن",
     "dim_event": "🎁 حدث بالطريق", "stock_buy": "📈 شراء أسهم", "stock_sell": "📉 بيع أسهم",
     "auction_fee": "🏛 عمولة مزاد", "dice": "🎲 ضربة حلوة", "birthday": "🎂 هدية عيد ميلاد", "gift": "🎁 هدية", "barter_in": "🤝 مقايضة (وارد)", "barter_out": "🤝 مقايضة (صادر)",
+    "item_buy": "🧙 شراء من التاجر", "item_sell": "🎒 بيع غرض", "item_comm": "🪐 عمولة متجر كوكبك",
     "rob_in": "🥷 زرف ناجح", "rob_out": "🥷 انزرف منه", "rob_fine": "🚓 غرامة زرف", "rob_comp": "🚓 تعويض زرف",
 }
 RICH_HEADER = title("الأَغْـنَـى", "💰")
@@ -2346,6 +2347,7 @@ WORTH = (
     f"📦 الأملاك: <b>{{assets}}</b> 🌸\n"
     f"🪐 الكواكب: <b>{{planets}}</b> 🌸\n"
     f"📈 الأسهم: <b>{{stocks}}</b> 🌸\n"
+    f"🎒 الأغراض: <b>{{items}}</b> 🌸\n"
     f"{LINE}\n"
     f"💎 المجموع: <b>{{total}}</b> 🌸"
 )
@@ -3362,3 +3364,126 @@ PERM_FIELD_NAMES = {
     "can_send_other_messages": "🎭 الملصقات والمتحركات", "can_add_web_page_previews": "🔗 معاينة الروابط",
     "can_react_to_messages": "❤️ الرياكت",
 }
+
+# ── متجر الأبعاد والأغراض 🧙 ─────────────────────────
+IT_SHOP_TITLE = "متجر التاجر بين الأبعاد"
+IT_SHOP_HEAD = title("مَـتْـجَـر الـتَّـاجِـر", "🧙")
+IT_SHOP_PLACE = f"{BULLET} المكان: <b>{{place}}</b>"
+IT_SHOP_VIEW = f"{BULLET} القسم: <b>{{view}}</b>"
+IT_SHOP_TIMER = "⏳ يتجدد المتجر بعد: <b>{left}</b>"
+IT_SHOP_LINE = "{n}. {icon} {name} ⋅ <b>{price}</b> 🌸"
+IT_SHOP_SIG = "⭐ كنوز الكوكب: ما تنباع بأي مكان ثاني"
+IT_SHOP_AWAY = "🚀 هذا التاجر ب{dim}. تگدر تتفرج، بس حتى تشتري لازم تسافر له"
+IT_SHOP_OWNER = "👑 صاحب الكوكب: {who} ⋅ ياخذ 5% من كل بيعة، وإله خصم 10% بمتجر كوكبه"
+IT_SHOP_TIP = "💡 اضغط رقم الغرض حتى تشوف تفاصيله وتشتريه"
+IT_VIEW_ALL = "✨ الواجهة"
+IT_DIM_BAD = f"{BULLET} ما لگيت هذا البعد 🌸 الأبعاد: {{names}}"
+IT_PLANET_BAD = f"{BULLET} اكتب رمز الكوكب رجاءً 🌸 مثال: <code>متجر الكوكب 2-1250</code>"
+IT_TRAVELLING = "🚀 انت بالطريق لـ {dest}، فهذا متجر البعد اللي رايح له"
+IT_MERCHANT_LINES = (
+    "أهلاً بالمسافر 🌌 عندي بضاعة من عوالم ما تنتهي",
+    "بضاعتي ما تلگاها بأي مكان ثاني، اختار براحتك",
+    "الأسعار هنا ثابتة، بس البضاعة تتبدل كل 6 ساعات",
+    "كل غرض هنا إله قصة، وانت ممكن تكون فصلها الجاي",
+)
+
+IT_CARD_RARITY = "{icon} <b>{rarity}</b> ⋅ {cat}"
+IT_CARD_EFFECT = "✨ التأثير: <b>{effect}</b>"
+IT_CARD_POWER = "💪 القوة: <b>{power}</b>"
+IT_CARD_ORIGIN = "🌍 المصدر: {origin}"
+IT_CARD_PRICE = "💰 السعر: <b>{price}</b> 🌸"
+IT_CARD_PRICE_OFF = "💰 السعر: <s>{old}</s> ← <b>{price}</b> 🌸 (خصم {pct}%)"
+IT_CARD_SELL = "💸 يرجع بالبيع: <b>{sell}</b> 🌸"
+IT_CARD_CODE = "🔖 الرمز: <code>{code}</code>"
+IT_CARD_HAVE = "🎒 عندك منه: <b>{n}</b>"
+IT_CARD_BOUGHT = "✅ اشتريته من هالدفعة"
+IT_BAD_CODE = f"{BULLET} ما لگيت هذا الغرض 🌸 الرمز يبدي بـ Z أو X، مثل <code>غرض Z1A2B3C</code>"
+
+IT_BTN_BUY = "🛒 شراء بـ {price} 🌸"
+IT_BTN_BACK = "↩️ رجوع للمتجر"
+IT_BTN_BAG = "🎒 حقيبتي"
+IT_BTN_GIFT = "🎁 هدية التاجر"
+IT_BTN_PLANET = "🪐 بطاقة الكوكب"
+IT_BTN_SHOP = "🧙 متجر التاجر"
+IT_BTN_PLANET_SHOP = "🛒 متجر الكوكب"
+IT_BTN_SELL1 = "💸 بيع 1 بـ {price}"
+IT_BTN_SELL_ALL = "💸 بيع الكل ({n})"
+IT_BTN_OPEN = "🎁 افتح الصندوق"
+IT_BTN_BAG_BACK = "↩️ رجوع للحقيبة"
+IT_BTN_PREV = "◀️ السابق"
+IT_BTN_NEXT = "التالي ▶️"
+
+IT_A_BOUGHT = "✅ اشتريت {name} بـ {price} 🌸"
+IT_A_FUNDS = "رصيدك ما يكفي 🌸 تحتاج {price} وعندك {have}"
+IT_A_ONCE = "اشتريت هذا الغرض من هالدفعة 🌸 ينتظرك بالتجديد الجاي"
+IT_A_STALE = "المتجر تجدد ⏳ افتحه من جديد"
+IT_A_AWAY = "هذا التاجر ب{dim} 🚀 سافر له أول حتى تشتري"
+IT_A_ROAD = "انت بالطريق 🚀 انتظر لحد ما توصل"
+IT_A_FULL = "حقيبتك مليانة 🎒 بيع شي أول"
+IT_A_SOLD = "💸 بعت {n} من {name} بـ {total} 🌸"
+IT_A_NONE = "ما عندك هذا الغرض 🌸"
+IT_A_NOT_YOURS = "هاي مو حقيبتك 🌸"
+IT_BOUGHT_NOTE = "✅ اشتريت <b>{name}</b> بـ <b>{price}</b> 🌸 ⋅ رصيدك هسه <b>{cash}</b> 🌸"
+
+IT_BAG_HEAD = title("الـحَـقِـيـبَـة", "🎒")
+IT_BAG_WHO = f"{BULLET} {{who}}"
+IT_BAG_STATS = "📦 الأغراض: <b>{kinds}</b> نوع ⋅ <b>{count}</b> قطعة\n💪 القوة: <b>{power}</b>\n💸 قيمتها بالبيع: <b>{value}</b> 🌸"
+IT_BAG_LINE = "{n}. {icon} {name} ×{qty}"
+IT_BAG_EMPTY = f"{BULLET} {{who}} حقيبته فارغة 🎒 اكتب <code>متجر الابعاد</code> وشوف شنو يبيع التاجر"
+IT_BAG_PAGE = "📄 صفحة {page} من {pages}"
+IT_BAG_TIP = "💡 اضغط رقم الغرض حتى تبيعه أو تفتحه"
+IT_BAG_TITLE = "حقيبة {name}"
+IT_BAG_BADGE = "الكمية {qty}"
+
+IT_SELL_BAD = f"{BULLET} اكتب رمز الغرض والعدد رجاءً 🌸 مثال: <code>بيع غرض Z1A2B3C 2</code>"
+IT_SOLD = "💸 بعت <b>{n}</b> من <b>{name}</b> بـ <b>{total}</b> 🌸 ⋅ رصيدك هسه <b>{cash}</b> 🌸"
+IT_NOT_OWNED = f"{BULLET} ما عندك من هذا الغرض غير <b>{{have}}</b> 🌸"
+IT_GIFT_BAD = f"{BULLET} رد على الشخص واكتب رمز الغرض 🌸 مثال: <code>اهداء غرض Z1A2B3C</code>"
+IT_GIFT_SELF = f"{BULLET} ما تگدر تهدي نفسك 🌸"
+IT_GIFT_BOT = f"{BULLET} البوتات ما عدها حقيبة 🌸"
+IT_GIFT_DONE = "🎁 {giver} أهدى <b>{n}</b> من <b>{name}</b> لـ {target} 🤍"
+IT_GIFT_FULL = f"{BULLET} حقيبة {{target}} مليانة 🎒"
+
+IT_OPEN_BAD = f"{BULLET} اكتب رمز الصندوق رجاءً 🌸 مثال: <code>فتح صندوق Z1A2B3C</code>"
+IT_OPEN_NOT_CHEST = f"{BULLET} هذا الغرض مو صندوق 🌸"
+IT_OPENED = "🎁 {who} فتح <b>{chest}</b> وطلعله:\n{icon} <b>{name}</b> ({rarity})"
+IT_OPENED_UP = "✨ حظك حلو! طلع أندر من الصندوق نفسه"
+
+IT_DAILY_GOT = "🎁 التاجر أهدى {who}:\n{icon} <b>{name}</b> ({rarity})\n💸 يسوى بالبيع: <b>{sell}</b> 🌸"
+IT_DAILY_WAIT = f"{BULLET} أخذت هدية التاجر اليوم 🌸 ترجع بعد <b>{{left}}</b>"
+
+IT_POWER = (
+    title("الـقُـوَّة", "💪") + "\n"
+    f"{BULLET} {{who}}\n"
+    f"{LINE}\n"
+    "💪 القوة: <b>{power}</b>\n"
+    "🏅 الترتيب: <b>#{pos}</b> من {total}\n"
+    "{best}"
+)
+IT_POWER_BEST = "⭐ أقوى أغراضه:"
+IT_POWER_NONE = "🎒 ما عنده أغراض بعد، والقوة تجي من الأغراض"
+IT_TOP_HEAD = title("أَقْـوَى الـمُـسَـافِـرِيـن", "💪")
+IT_TOP_LINE = "{medal} {name} ⋅ 💪 <b>{power}</b>"
+IT_TOP_EMPTY = f"{BULLET} محد عنده أغراض بعد 🌸"
+IT_TOP_PIC = "أقوى المسافرين"
+IT_TOP_SUB = "بكل المجموعات"
+
+IT_GUIDE = (
+    title("دَلِـيـل الأَغْـرَاض", "📚") + "\n"
+    f"{LINE}\n"
+    "🧿 كل غرض إله اسم ووصف وصورة وقوة وسعر\n"
+    "🔢 عدد الأغراض المختلفة: أكثر من <b>{variety}</b>\n"
+    "🪐 وكل كوكب من الـ <b>{planets}</b> إله 3 كنوز باسمه\n"
+    f"{LINE}\n"
+    "『 الندرة 』\n{rarities}\n"
+    f"{LINE}\n"
+    "『 الأقسام 』\n{cats}\n"
+    f"{LINE}\n"
+    "『 وين تلگاها 』\n"
+    "🧙 <code>متجر الابعاد</code>: تاجر البعد اللي انت بيه، وكل بعد إله بضاعته\n"
+    "🛒 <code>متجر الكوكب 2-1250</code>: كل كوكب إله متجر وكنوز خاصة\n"
+    "🎁 <code>هدية التاجر</code>: غرض مجاني كل يوم\n"
+    "⏳ كل المتاجر تتجدد كل 6 ساعات"
+)
+IT_GUIDE_RARITY = "{icon} {name} ⋅ من {lo} لـ {hi} 🌸"
+IT_GUIDE_CAT = "{emoji} {name}: {types}"
