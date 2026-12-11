@@ -25,7 +25,7 @@ LAYOUT: dict[str, list[tuple[str, list[str]]]] = {
     "punish": [
         ("الأعضاء", ["ban", "kick", "mute", "restrict"]),
         ("البلاغات", ["report"]),
-        ("الفك", ["unban", "unmute", "unrestrict", "lift_all"]),
+        ("الفك", ["unban", "unmute", "unrestrict", "lift_all", "fix_restrictions"]),
         ("التحذيرات", ["warn", "my_warns", "their_warns", "clear_warns", "warn_limit", "warn_action",
                        "warn_expiry"]),
         ("القوائم", ["punish_panel", "list_banned", "list_muted", "list_restricted", "list_warned",
@@ -44,7 +44,7 @@ LAYOUT: dict[str, list[tuple[str, list[str]]]] = {
     ],
     "locks": [
         ("الأقفال", ["locks_panel", "locks_status", "lock_one", "unlock_one", "lock_all", "unlock_all"]),
-        ("الوسائط", ["lock_media", "unlock_media", "locks_native"]),
+        ("الوسائط", ["lock_media", "unlock_media", "locks_native", "locks_sync"]),
         ("المواضيع", ["topic_locks", "topic_reset"]),
         ("أوامر البوتات", ["botcmd_block", "botcmd_unblock", "botcmd_lock", "botcmd_unlock", "botcmd_allow_bot",
                            "botcmd_unallow_bot", "botcmd_allow_cmd", "botcmd_unallow_cmd", "botcmd_status"]),

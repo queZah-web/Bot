@@ -579,6 +579,51 @@ async def cmd_locks_native(cx: CommandContext) -> None:
                                                   actor=mention(cx.user.id, cx.user.full_name)))
 
 
+async def expected_permissions(svc: Services, chat_id: int) -> ChatPermissions:
+    """صلاحيات المجموعة الصحيحة حسب أقفال زهو المحفوظة."""
+    if await get_mode(svc, chat_id, "chat"):
+        return ChatPermissions.no_permissions()
+    perms = _OPEN_CHAT.to_dict()
+    for key, fields in NATIVE_PERMS.items():
+        if await get_mode(svc, chat_id, key) == "native":
+            perms.update({f: False for f in fields})
+    return ChatPermissions(**perms)
+
+
+SYNC_FIELDS = ("can_send_messages", "can_send_photos", "can_send_videos", "can_send_video_notes",
+               "can_send_voice_notes", "can_send_audios", "can_send_documents", "can_send_polls",
+               "can_send_other_messages", "can_add_web_page_previews", "can_react_to_messages")
+
+
+@registry.command("locks_sync", ("مزامنة الاقفال", "مزامنة الأقفال", "تصحيح الاقفال", "تصحيح الأقفال"), section=S,
+                  min_rank=EDIT_RANK, description="يرجّع صلاحيات تيليجرام مطابقة لأقفال زهو بالضبط 🔄", order=9)
+async def cmd_locks_sync(cx: CommandContext) -> None:
+    svc, chat_id = cx.services, cx.chat.id
+    rights = await svc.perms.bot_rights(cx.bot, chat_id)
+    if rights is None or not rights.can_restrict_members:
+        await cx.reply(T.LOCK_UPGRADE_NO_RIGHTS)
+        return
+    want = await expected_permissions(svc, chat_id)
+    try:
+        current = (await cx.bot.get_chat(chat_id)).permissions
+    except TelegramError:
+        current = None
+    wrong = [f for f in SYNC_FIELDS
+             if current is None or bool(getattr(current, f, False)) != bool(getattr(want, f, False))]
+    if not wrong:
+        await cx.reply(T.LOCK_SYNC_OK)
+        return
+    try:
+        await cx.bot.set_chat_permissions(chat_id, want, use_independent_chat_permissions=True)
+    except TelegramError as e:
+        log.info("فشلت مزامنة الأقفال: %s", e)
+        await cx.reply(T.LOCK_UPGRADE_NO_RIGHTS)
+        return
+    await svc.audit.log("locks_sync", chat_id=chat_id, actor_id=cx.user.id, details={"fields": wrong})
+    names = sorted({T.PERM_FIELD_NAMES.get(f, f) for f in wrong})
+    await cx.reply(T.LOCK_SYNC_DONE.format(items="\n".join(f"{T.BULLET} {n}" for n in names)))
+
+
 @registry.command("lock_media", ("قفل الوسائط", "قفل الميديا", "منع الوسائط"), section=S, min_rank=EDIT_RANK,
                   description="يمنع كل الوسائط من تيليجرام نفسه: «لا يُسمح بإرسال الوسائط» 🚫", order=6)
 async def cmd_lock_media(cx: CommandContext) -> None:

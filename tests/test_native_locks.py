@@ -90,3 +90,13 @@ async def test_no_rights_falls_back_to_delete(env, monkeypatch):
     monkeypatch.setattr(svc.perms, "bot_rights", no_rights)
     out = await _say(env, CREATOR, "قفل الصور")
     assert "بالمسح" in out and await locks.get_mode(svc, GROUP, "photos") == "delete"
+
+
+async def test_locks_sync_repairs_telegram_permissions(env):
+    pb = await _setup(env)
+    await _say(env, CREATOR, "قفل الصور")
+    assert pb.perms.can_send_photos is False
+    assert "مطابقة" in await _say(env, CREATOR, "مزامنة الاقفال")
+    pb.perms = ChatPermissions(can_send_messages=True, can_send_photos=True)      # أحد فتحها من إعدادات تيليجرام
+    out = await _say(env, CREATOR, "مزامنة الاقفال")
+    assert "الصور" in out and pb.perms.can_send_photos is False and pb.perms.can_send_messages is True

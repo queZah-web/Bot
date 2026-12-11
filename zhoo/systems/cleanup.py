@@ -425,3 +425,65 @@ async def cmd_lift_all(cx: CommandContext) -> None:
     await cx.reply(T.LIFT_ALL_DONE.format(mention=mention(target.user_id, target.name),
                                           actor=mention(cx.user.id, cx.user.full_name)))
 
+
+
+# ── إصلاح القيود العالقة ─────────────────────────────
+FIX_SCAN_LIMIT = 3000
+_fixing: set[int] = set()
+
+
+def leftover_exception(member) -> bool:
+    """قيد عالق: العضو يگدر يكتب، بس بعض الوسائط ممنوعة عليه بشكل دائم (استثناء قديم مو عقوبة)."""
+    if member.status != ChatMemberStatus.RESTRICTED or not getattr(member, "can_send_messages", False):
+        return False
+    until = getattr(member, "until_date", None)
+    if until is not None and getattr(until, "year", 1970) > 1970:
+        return False                                          # قيد مؤقت مقصود: يخلص لحاله
+    return True
+
+
+@registry.command("fix_restrictions", ("اصلاح القيود", "إصلاح القيود", "تصليح القيود", "اصلاح الممنوعين"),
+                  section=S, min_rank=Rank.MANAGER,
+                  description="يفك القيود العالقة اللي بقت بعد فتح الأقفال (بدون ما يلمس المعاقبين)", order=15)
+async def cmd_fix_restrictions(cx: CommandContext) -> None:
+    svc, chat_id = cx.services, cx.chat.id
+    rights = await svc.perms.bot_rights(cx.bot, chat_id)
+    if rights is None or not rights.can_restrict_members:
+        await cx.reply(T.BOT_MISSING_RIGHT.format(right=T.RIGHT_RESTRICT))
+        return
+    if chat_id in _fixing:
+        await cx.reply(T.DELETED_BUSY)
+        return
+    _fixing.add(chat_id)
+    status = await cx.reply(T.FIX_SCANNING)
+    checked = fixed = 0
+    try:
+        await svc.tracker.flush()
+        rows = await svc.db.fetchall(
+            "SELECT user_id FROM group_members WHERE chat_id = ? UNION "
+            "SELECT user_id FROM punishments WHERE chat_id = ? LIMIT ?", (chat_id, chat_id, FIX_SCAN_LIMIT))
+        for r in rows:
+            uid = r["user_id"]
+            if await svc.punishments.is_active(chat_id, uid, "mute") or \
+                    await svc.punishments.is_active(chat_id, uid, "restrict"):
+                continue                                      # معاقب فعلاً: ما نلمسه
+            try:
+                m = await cx.bot.get_chat_member(chat_id, uid)
+            except TelegramError:
+                continue
+            checked += 1
+            if leftover_exception(m):
+                try:
+                    await mod.lift(cx.bot, chat_id, uid, "mute")
+                    fixed += 1
+                except TelegramError:
+                    pass
+            await asyncio.sleep(0.05)
+    finally:
+        _fixing.discard(chat_id)
+    await svc.audit.log("fix_restrictions", chat_id=chat_id, actor_id=cx.user.id, details={"count": fixed})
+    text = T.FIX_DONE.format(checked=checked, n=fixed)
+    try:
+        await status.edit_text(text)
+    except (BadRequest, AttributeError):
+        await cx.reply(text)

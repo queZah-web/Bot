@@ -72,9 +72,10 @@ async def lift(bot: Bot, chat_id: int, user_id: int, kind: str) -> None:
     if kind == "ban":
         await bot.unban_chat_member(chat_id, user_id, only_if_banned=True)
     elif kind in ("mute", "restrict"):
-        chat = await bot.get_chat(chat_id)
-        perms = chat.permissions or ChatPermissions.all_permissions()
-        await bot.restrict_chat_member(chat_id, user_id, perms, use_independent_chat_permissions=True)
+        # كل الصلاحيات = «فك كامل»: تيليجرام يشيله من قائمة الاستثناءات ويرجع يتبع صلاحيات المجموعة.
+        # (لو نسخنا صلاحيات المجموعة الحالية، ينحفظ استثناء بالصور مقفولة ويبقى ممنوع حتى بعد فتحها)
+        await bot.restrict_chat_member(chat_id, user_id, ChatPermissions.all_permissions(),
+                                       use_independent_chat_permissions=True)
     else:
         raise ValueError(kind)
 

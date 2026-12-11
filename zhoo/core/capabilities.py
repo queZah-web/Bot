@@ -28,14 +28,14 @@ CAPS: dict[str, tuple[str, str, Rank]] = {
 
 # الأمر ← الصلاحية اللي يحتاجها
 COMMAND_CAP: dict[str, str] = {
-    "ban": "ban", "unban": "ban", "lift_all": "ban", "clear_banned": "ban", "clear_muted": "mute",
+    "ban": "ban", "unban": "ban", "lift_all": "ban", "fix_restrictions": "ban", "clear_banned": "ban", "clear_muted": "mute",
     "kick": "kick", "kick_bots": "kick", "kick_deleted": "kick",
     "mute": "mute", "unmute": "mute",
     "restrict": "restrict", "unrestrict": "restrict",
     "warn": "warn", "clear_warns": "warn",
     "purge": "clean",
     "filter_add": "filters", "filter_del": "filters", "filter_clear": "filters",
-    "lock_one": "locks", "unlock_one": "locks", "lock_all": "locks", "unlock_all": "locks", "locks_panel": "locks",
+    "lock_one": "locks", "unlock_one": "locks", "lock_all": "locks", "unlock_all": "locks", "locks_panel": "locks", "locks_sync": "locks",
     "settings": "settings", "rules_set": "settings", "rules_del": "settings", "link_set": "settings",
     "link_del": "settings", "link_create": "settings", "welcome_set": "settings", "welcome_on": "settings",
     "welcome_off": "settings", "welcome_reset": "settings", "welcome_img_on": "settings", "welcome_img_off": "settings", "welcome_autodel_on": "settings", "welcome_autodel_now": "settings", "welcome_autodel_off": "settings", "goodbye_set": "settings", "goodbye_on": "settings",

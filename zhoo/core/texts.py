@@ -3342,3 +3342,23 @@ PIC_G_MESSAGES = "الرسائل"
 PIC_G_ACTIVE = "المتفاعلين"
 PIC_G_LOCKS = "الأقفال"
 PIC_G_GUARD = "الحماية"
+
+# ── إصلاح القيود العالقة ─────────────────────────────
+FIX_SCANNING = f"{BULLET} دا أفحص الأعضاء عن القيود العالقة ⏳"
+FIX_DONE = (
+    title("إِصْـلَاح الـقُـيُـود", "🔧") + f"\n{LINE}\n"
+    f"{BULLET} فحصت: <b>{{checked}}</b> عضو\n"
+    f"{BULLET} انفكت القيود العالقة عن: <b>{{n}}</b>\n"
+    "<i>المكتومين والمقيدين بعقوبة ما انلمسوا 🌸</i>"
+)
+LOCK_SYNC_OK = f"{BULLET} صلاحيات تيليجرام مطابقة لأقفال زهو بالضبط ✅"
+LOCK_SYNC_DONE = (title("مُـزَامَـنَـة الأَقْـفَـال", "🔄") + f"\n{LINE}\n"
+                  "صحّحت هالصلاحيات حتى تطابق أقفال زهو:\n{items}\n"
+                  f"{LINE}\n<i>💡 إذا أعضاء معينين بقوا ممنوعين:</i> <code>اصلاح القيود</code>")
+PERM_FIELD_NAMES = {
+    "can_send_messages": "💬 الكتابة", "can_send_photos": "🖼 الصور", "can_send_videos": "🎬 الفيديو",
+    "can_send_video_notes": "🎬 الفيديو", "can_send_voice_notes": "🎙 البصمات", "can_send_audios": "🎵 الصوتيات",
+    "can_send_documents": "📁 الملفات", "can_send_polls": "📊 الاستفتاءات",
+    "can_send_other_messages": "🎭 الملصقات والمتحركات", "can_add_web_page_previews": "🔗 معاينة الروابط",
+    "can_react_to_messages": "❤️ الرياكت",
+}
