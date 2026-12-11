@@ -18,6 +18,9 @@ THEMES = {     # (لون فوگ، لون جوه، لون اللمعة)
     "night": ((10, 14, 40), (40, 30, 90), (150, 170, 255)),
     "rose": ((120, 40, 80), (230, 120, 150), (255, 220, 230)),
     "sea": ((8, 40, 80), (30, 120, 150), (170, 240, 255)),
+    "gold": ((50, 34, 10), (130, 90, 30), (255, 215, 120)),
+    "green": ((8, 44, 36), (30, 110, 80), (170, 255, 210)),
+    "fire": ((60, 14, 20), (170, 60, 40), (255, 190, 120)),
 }
 
 
@@ -123,9 +126,10 @@ def _png(R, G, B) -> bytes:
 
 
 # ── منصة المتفاعلين 🏆 ───────────────────────────────
-def podium_png(entries: list[tuple[str, str]], heading: str, sub: str = "", W: int = 720, H: int = 440) -> bytes:
+def podium_png(entries: list[tuple[str, str]], heading: str, sub: str = "", theme: str = "zhoo",
+               W: int = 720, H: int = 440) -> bytes:
     """entries: لحد 3 (الاسم، الرقم) بالترتيب. الأول بالنص وأعلى، الثاني يسار، الثالث يمين."""
-    R, G, B = _canvas(W, H, "zhoo", 7)
+    R, G, B = _canvas(W, H, theme, 7)
     _text(R, G, B, W // 2, 22, heading, W - 80, 34)
     if sub:
         _text(R, G, B, W // 2, 66, sub, W - 80, 18, SOFT)
@@ -191,4 +195,47 @@ def welcome_png(name: str, group: str, number: int | None = None, hello: str = "
     _text(R, G, B, W // 2, 226, group, W - 240, 22, (255, 235, 245))
     if number:
         _text(R, G, B, W // 2, 266, f"#{number:,}", 200, 18, (255, 220, 235))
+    return _png(R, G, B)
+
+
+# ── بطاقة المجموعة 🏡 ────────────────────────────────
+def group_png(title: str, stats: list[tuple[str, str]], W: int = 720, H: int = 400) -> bytes:
+    """اسم المجموعة فوگ، وتحته مربعات أرقام (لحد 6): (العنوان، الرقم)."""
+    R, G, B = _canvas(W, H, "sea", sum(map(ord, title)) & 0xFFFF)
+    _rrect(R, G, B, 18, 18, W - 18, H - 18, 26, WHITE, 0.07)
+    _flower(R, G, B, W // 2, 52, 13, (200, 240, 255), (255, 220, 120))
+    _text(R, G, B, W // 2, 76, title, W - 100, 34)
+    stats = stats[:6]
+    cols = 3 if len(stats) > 4 else max(1, len(stats))
+    rows = (len(stats) + cols - 1) // cols
+    bw, bh, gap = (W - 80 - (cols - 1) * 16) // cols, 96, 16
+    top = 140 if rows == 2 else 190
+    for i, (label, value) in enumerate(stats):
+        r, c = divmod(i, cols)
+        c = cols - 1 - c                                  # من اليمين لليسار
+        x0 = 40 + c * (bw + gap)
+        y0 = top + r * (bh + gap)
+        _rrect(R, G, B, x0, y0, x0 + bw, y0 + bh, 18, WHITE, 0.12)
+        _text(R, G, B, x0 + bw // 2, y0 + 14, value, bw - 20, 34, WHITE)
+        _text(R, G, B, x0 + bw // 2, y0 + 60, label, bw - 20, 18, (190, 235, 255))
+    return _png(R, G, B)
+
+
+# ── الترقية 🎉 ───────────────────────────────────────
+def levelup_png(name: str, level: int, title: str, hello: str = "مبروك", W: int = 640, H: int = 300) -> bytes:
+    R, G, B = _canvas(W, H, "gold", level * 13 + len(name))
+    rnd = random.Random(level)
+    for _ in range(40):                                    # قصاصات ملونة
+        x, y = rnd.randrange(20, W - 20), rnd.randrange(14, H - 14)
+        col = rnd.choice(((255, 120, 170), (120, 200, 255), (255, 220, 110), (170, 255, 190), (220, 160, 255)))
+        _rrect(R, G, B, x, y, x + rnd.randint(4, 8), y + rnd.randint(8, 13), 2, col, 0.6)
+    cx, cy = 130, H // 2
+    _circle(R, G, B, cx, cy, 86, (255, 225, 140), 0.35)
+    _circle(R, G, B, cx, cy, 70, GOLD)
+    _circle(R, G, B, cx, cy, 60, (180, 125, 30))
+    _text(R, G, B, cx, cy - 28, str(level), 100, 44)
+    x1 = W - 40
+    _text(R, G, B, x1, 58, hello, W - 280, 44, WHITE, align="right")
+    _text(R, G, B, x1, 128, name, W - 280, 34, (255, 240, 200), align="right")
+    _text(R, G, B, x1, 188, title, W - 280, 22, (255, 225, 160), align="right")
     return _png(R, G, B)

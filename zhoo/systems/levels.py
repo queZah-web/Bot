@@ -40,9 +40,9 @@ async def give_xp(context, svc: Services, chat, user, amount: int) -> int:
         from zhoo.systems import economy
         await economy.on_levelup(svc, chat.id, user.id, new_lvl)
     if new_lvl > old_lvl and (await svc.group_settings.get(chat.id, "levelup_notice")) == "1":
-        from zhoo.systems.protect import send_notice
-        await send_notice(context, chat.id, T.LEVEL_UP.format(
-            mention=mention(user.id, user.full_name), level=new_lvl, title=L.title_for(new_lvl)), ttl=60)
+        from zhoo.systems import pictures
+        await pictures.levelup(context, svc, chat.id, user, new_lvl, L.title_for(new_lvl), T.LEVEL_UP.format(
+            mention=mention(user.id, user.full_name), level=new_lvl, title=L.title_for(new_lvl)))
     return new_lvl
 
 
@@ -133,7 +133,9 @@ async def send_board(cx: CommandContext, kind: str) -> None:
         name = " ".join(p for p in (r["first_name"], r["last_name"]) if p) or str(r["user_id"])
         extra = f" ⋅ م{L.level_for(r['value'])}" if kind == "all" else ""
         lines.append(f"{medals[i]} {mention(r['user_id'], name)} ⋅ <b>{r['value']:,}</b> {unit}{extra}")
-    await cx.reply(f"{header}\n" + "\n".join(lines))
+    from zhoo.systems import pictures
+    await pictures.podium(cx, rows, lambda r: f"{r['value']:,} {unit}", T.PIC_BOARDS[kind],
+                          f"{header}\n" + "\n".join(lines), sub=pictures.safe_name(cx.chat.title), theme="night")
 
 
 async def _board_all(cx): await send_board(cx, "all")       # noqa: E704

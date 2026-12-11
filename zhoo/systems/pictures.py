@@ -64,6 +64,56 @@ async def send_image(bot, chat_id: int, render, caption: str, *, reply_markup=No
         return None
 
 
+def _topic(cx: CommandContext) -> int | None:
+    m = cx.message
+    return m.message_thread_id if getattr(m, "is_topic_message", False) else None
+
+
+async def reply_image(cx: CommandContext, render, caption: str, reply_markup=None):
+    return await send_image(cx.bot, cx.chat.id, render, caption, reply_markup=reply_markup,
+                            reply_to=cx.message.message_id, thread_id=_topic(cx))
+
+
+def row_name(r, id_key: str = "user_id") -> str:
+    name = " ".join(p for p in (r["first_name"], r["last_name"]) if p) or str(r[id_key])
+    return safe_name(name, "—")
+
+
+async def podium(cx: CommandContext, rows, value_of, heading: str, caption: str, *, sub: str = "",
+                 theme: str = "zhoo", id_key: str = "user_id") -> None:
+    """صورة منصة لأول ثلاثة، والقائمة الكاملة بالكلام تحتها."""
+    from zhoo.core import social_art
+    entries = [(row_name(r, id_key), value_of(r)) for r in list(rows)[:3]]
+    await reply_image(cx, lambda: social_art.podium_png(entries, heading, sub, theme), caption)
+
+
+LEVELUP_TTL = 60
+_last_levelup: dict[int, float] = {}
+
+
+async def levelup(context, svc, chat_id: int, user, level: int, title: str, caption: str) -> None:
+    """صورة «مبروك الترقية» تنحذف بعد دقيقة. أكثر من ترقية بنفس الوقت: الباقي كلام بس."""
+    from zhoo.core import social_art
+    from zhoo.systems import botstate
+    from zhoo.systems.protect import _delete_later, send_notice
+    if await botstate.is_quiet(svc, chat_id):
+        return
+    now = time.monotonic()
+    if now - _last_levelup.get(chat_id, -1e9) < WELCOME_GAP:
+        await send_notice(context, chat_id, caption, ttl=LEVELUP_TTL)
+        return
+    if len(_last_levelup) > 20000:
+        _last_levelup.clear()
+    _last_levelup[chat_id] = now
+    name = safe_name(user.full_name, "—")
+    shown = safe_name(title)
+    sent = await send_image(context.bot, chat_id, lambda: social_art.levelup_png(name, level, shown, T.PIC_CONGRATS),
+                            caption)
+    jq = getattr(context, "job_queue", None)
+    if sent is not None and jq is not None:
+        jq.run_once(_delete_later, LEVELUP_TTL, data=(chat_id, sent.message_id))
+
+
 def welcome_allowed(chat_id: int) -> bool:
     now = time.monotonic()
     if now - _last_welcome_img.get(chat_id, -1e9) < WELCOME_GAP:

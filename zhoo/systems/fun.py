@@ -116,7 +116,10 @@ async def cmd_star(cx: CommandContext) -> None:
     for i, r in enumerate(rows):
         name = " ".join(p for p in (r["first_name"], r["last_name"]) if p) or str(r["user_id"])
         lines.append(f"{medals[i]} {mention(r['user_id'], name)} ⋅ <b>{r['value']:,}</b> خبرة")
-    await cx.reply(T.STAR_TODAY.format(lines="\n".join(lines)))
+    from zhoo.systems import pictures
+    await pictures.podium(cx, rows, lambda r: T.PIC_XP.format(n=f"{r['value']:,}"), T.PIC_STAR,
+                          T.STAR_TODAY.format(lines="\n".join(lines)), sub=pictures.safe_name(cx.chat.title),
+                          theme="fire")
 
 
 # ── التثبيت ─────────────────────────────────────────

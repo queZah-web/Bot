@@ -149,7 +149,9 @@ async def cmd_moral_top(cx: CommandContext) -> None:
         name = " ".join(p for p in (r["first_name"], r["last_name"]) if p) or str(r["target_id"])
         mark = medals[i] if i < 3 else f"{i + 1}."
         lines.append(f"{mark} {mention(r['target_id'], name)} ⋅ ⭐ <b>{r['avg']:.1f}</b> <i>({r['n']})</i>")
-    await cx.reply(T.MORAL_TOP.format(lines="\n".join(lines)))
+    from zhoo.systems import pictures
+    await pictures.podium(cx, rows, lambda r: f"{r['avg']:.1f} / 5", T.PIC_MORALS, T.MORAL_TOP.format(
+        lines="\n".join(lines)), sub=T.PIC_ALL_GROUPS, theme="green", id_key="target_id")
 
 
 async def on_button(q, msg: Message, svc: Services, uid_raw: str, action: str, arg: str) -> None:

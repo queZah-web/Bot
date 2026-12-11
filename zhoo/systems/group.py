@@ -466,7 +466,10 @@ async def cmd_group_info(cx: CommandContext) -> None:
         lacking = [name for attr, name in T.BOT_RIGHT_NAMES.items() if not getattr(rights, attr, False)]
         rights_text = T.GROUP_RIGHTS_MISSING.format(names="، ".join(lacking)) if lacking else T.GROUP_RIGHTS_FULL
     n_channels = len(await channels.load(svc, chat.id))
-    await cx.reply(T.GROUP_INFO.format(
+    await svc.tracker.flush()
+    total, talkers = await svc.members.activity_totals(chat.id)
+    n_locks = await locks.active_count(svc, chat.id)
+    caption = T.GROUP_INFO.format(
         title=esc(chat.title or ""), id=chat.id,
         username=f"@{esc(chat.username)}" if chat.username else T.GROUP_NO_USERNAME,
         members=members, admins=n_admins,
@@ -475,7 +478,15 @@ async def cmd_group_info(cx: CommandContext) -> None:
         guard=T.GUARD_LEVELS[lvl] if lvl else T.GUARD_CUSTOM, locks=await locks.active_count(svc, chat.id),
         swear=T.SWEAR_MODES[swear_mode],
         channels=T.GROUP_CHANNELS_COUNT.format(n=n_channels) if n_channels else T.GROUP_CHANNELS_NONE,
-        rights=rights_text))
+        rights=rights_text)
+    from zhoo.core import social_art
+    from zhoo.systems import pictures
+    stats = [(T.PIC_G_MEMBERS, f"{members:,}" if isinstance(members, int) else "—"),
+             (T.PIC_G_ADMINS, str(n_admins)), (T.PIC_G_MESSAGES, f"{total:,}"),
+             (T.PIC_G_ACTIVE, f"{talkers:,}"), (T.PIC_G_LOCKS, str(n_locks)),
+             (T.PIC_G_GUARD, T.GUARD_LEVELS[lvl] if lvl else T.GUARD_CUSTOM)]
+    name = pictures.safe_name(chat.title, "—")
+    await pictures.reply_image(cx, lambda: social_art.group_png(name, stats), caption)
 
 
 @registry.command("creator", ("صاحب المجموعه", "صاحب المجموعة", "صاحب الجروب", "منشئ المجموعه"),

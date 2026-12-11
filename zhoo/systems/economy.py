@@ -369,7 +369,9 @@ async def cmd_richest(cx: CommandContext) -> None:
     medals = ["🥇", "🥈", "🥉"] + ["🏅"] * 7
     lines = [f"{medals[i]} {mention(r['user_id'], ' '.join(p for p in (r['first_name'], r['last_name']) if p))}"
              f" ⋅ <b>{r['value']:,}</b> {T.COIN}" for i, r in enumerate(rows)]
-    await cx.reply(f"{header}\n" + "\n".join(lines))
+    from zhoo.systems import pictures
+    await pictures.podium(cx, rows, lambda r: f"{r['value']:,}", T.PIC_RICH, f"{header}\n" + "\n".join(lines),
+                          sub=T.PIC_ALL_GROUPS, theme="gold")
 
 
 # ── إدارة الاقتصاد ──────────────────────────────────

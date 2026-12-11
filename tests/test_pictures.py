@@ -1,9 +1,11 @@
 """صور التفاعل: المنصة، المستوى، الترحيب + الرجوع للكلام إذا الرسم فشل."""
 from types import SimpleNamespace
 
+import pytest
+
 from zhoo.core import social_art as S
 from zhoo.systems import pictures as P
-from tests.test_flow import ALI, CREATOR, GROUP, env, say  # noqa: F401
+from tests.test_flow import ALI, CREATOR, GROUP, SARA, env, say  # noqa: F401
 from tests.test_playroom import _setup
 
 PNG = b"\x89PNG\r\n\x1a\n"
@@ -90,3 +92,51 @@ async def test_welcome_sends_photo(env):
     chat = Chat(GROUP, Chat.SUPERGROUP, title="مجموعة")
     await group.send_welcome(bot, svc, chat, User(4242, "زهراء", False))
     assert calls == [PNG]
+
+
+def test_more_images_render():
+    for theme in ("zhoo", "gold", "green", "fire", "night"):
+        assert S.podium_png([("a", "1")], "x", "", theme)[:8] == PNG
+    assert S.group_png("مجموعة", [("الأعضاء", "10"), ("الأقفال", "2")])[:8] == PNG
+    assert S.group_png("x" * 300, [(str(i), str(i)) for i in range(9)])[:8] == PNG    # أكثر من 6: تنقص
+    assert S.levelup_png("زهراء", 7, "نجمة")[:8] == PNG
+
+
+@pytest.fixture
+def photos(env, monkeypatch):
+    bot = env[1]
+    got = []
+    real = bot.send_photo
+
+    async def spy(chat_id, photo, caption=None, **kw):
+        got.append(photo.getvalue()[:8])
+        return await real(chat_id, photo, caption=caption, **kw)
+    bot.send_photo = spy
+    return got
+
+
+async def test_leaderboards_send_images(env, photos):
+    svc = env[0]
+    await _setup(env)
+    await svc.group_settings.set(GROUP, "economy_on", "1", CREATOR)
+    await svc.users.upsert(ALI, "Ali", None, None, False)
+    await svc.economy.change(GROUP, ALI, 500, "test")
+    await svc.levels.add_xp(GROUP, ALI, 50)
+    for cmd in ("الاغنى", "ترتيب المستويات", "معلومات المجموعة"):
+        env[0].command_limiter._hits.clear()
+        before = len(photos)
+        out = await say(env, CREATOR, cmd)
+        assert out and len(photos) == before + 1 and photos[-1] == PNG, cmd
+
+
+async def test_levelup_image_then_text(env, photos, monkeypatch):
+    from telegram import User
+    svc = env[0]
+    await _setup(env)
+    await svc.group_settings.set(GROUP, "levelup_notice", "1", CREATOR)
+    P._last_levelup.pop(GROUP, None)
+    ctx = SimpleNamespace(bot=env[1], job_queue=None, application=env[2].application)
+    await P.levelup(ctx, svc, GROUP, User(ALI, "Ali", False), 3, "نجمة", "مبروك")
+    assert photos == [PNG]
+    await P.levelup(ctx, svc, GROUP, User(SARA, "Sara", False), 4, "نجمة", "مبروك")   # بنفس الوقت: كلام بس
+    assert photos == [PNG]
