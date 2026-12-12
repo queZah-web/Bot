@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from types import SimpleNamespace
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Message
 from telegram.error import BadRequest
@@ -54,6 +55,10 @@ class DevGood:
             return f"⭐ خبرة <b>{self.qty:,}</b>"
         if self.kind == "wins":
             return f"🏆 فوز <b>{self.qty:,}</b>"
+        if self.kind == "item":
+            from zhoo.core import items as I
+            it = I.from_code(self.key)
+            return f"{it.rarity_icon} {esc(it.name)} × <b>{self.qty:,}</b>"
         return trade.Good(self.kind, self.key, self.qty).label
 
 
@@ -75,6 +80,11 @@ def parse_one(text: str) -> DevGood | None:
     if head in (normalize("فوز"), normalize("انتصار")):
         rest, n = _qty(words[1:])
         return DevGood("wins", "wins", n) if not rest and 0 < n <= MAX_QTY else None
+    if head in (normalize("غرض"), normalize("اغراض"), normalize("غريبة"), normalize("غريبه")):
+        from zhoo.core import items as I
+        rest, n = _qty(words[1:])
+        it = I.from_code(rest[0]) if len(rest) == 1 else None
+        return DevGood("item", it.code, n) if it is not None and 0 < n <= 99 else None
     if head in (normalize("سهم"), normalize("اسهم"), normalize("أسهم")):
         rest, n = _qty(words[1:])
         c = stocks.find(" ".join(rest))
@@ -140,6 +150,13 @@ async def apply(svc: Services, uid: int, goods: list[DevGood], sign: int, actor:
                 await _qty_table(conn, "stocks", "ticker", uid, g.key, d, stocks.price(stocks.find(g.key)), g)
             elif g.kind in ("xp", "wins"):
                 await _stat(conn, g.kind, uid, d, g)
+            elif g.kind == "item":
+                from zhoo.systems import bazaar
+                if sign > 0:
+                    if not await bazaar._add(conn, uid, g.key, g.qty, 0):
+                        raise DevFail(g, "full")
+                elif not await bazaar._take(conn, uid, g.key, g.qty):
+                    raise DevFail(g, await bazaar.have(svc, uid, g.key))
             elif g.kind == "planet":
                 p = U.parse_code(g.key)
                 cur = await conn.execute("SELECT owner_id FROM space_planets WHERE chat_id = ? AND galaxy = ? AND idx = ?",
@@ -163,22 +180,29 @@ def _fail_text(e: DevFail, sign: int) -> str:
         if e.have == "his":
             return T.DG_PLANET_HIS
         return T.DG_PLANET_TAKEN if sign > 0 else T.DG_PLANET_NOT_HIS
+    if e.have == "full":
+        return T.DG_BAG_FULL
     have = e.have if isinstance(e.have, int) else 0
     return T.DG_NOT_ENOUGH.format(good=e.good.label, have=f"{have:,}")
 
 
-async def _give_take(cx: CommandContext, sign: int, example: str) -> None:
-    try:
-        target = await resolve_target(cx)
-    except TargetError as e:
-        await reply_target_error(cx, e, example)
-        return
+async def _give_take(cx: CommandContext, sign: int, example: str, self_only: bool = False) -> None:
+    if self_only:
+        u = cx.user
+        target = SimpleNamespace(user_id=u.id, name=u.full_name, username=u.username, is_bot=False,
+                                 rest=cx.raw_args)
+    else:
+        try:
+            target = await resolve_target(cx)
+        except TargetError as e:
+            await reply_target_error(cx, e, example)
+            return
     if target.is_bot:
         await cx.reply(T.DG_BOT)
         return
     goods = parse_all(target.rest)
     if not goods:
-        await cx.reply(T.DG_USAGE)
+        await cx.reply(T.DG_SELF_USAGE if self_only else T.DG_USAGE)
         return
     await cx.services.users.upsert(target.user_id, target.name, None, target.username, False)
     try:
@@ -294,6 +318,96 @@ async def reset(svc: Services, uid: int, actor: int) -> None:
         await conn.execute("DELETE FROM item_sales WHERE user_id = ?", (uid,))
 
 
+@registry.command("dev_self_give", ("اعطيني", "اعطاء نفسي", "اعطني", "شحن حسابي"), section=S,
+                  min_rank=Rank.DEVELOPER, where="any", args="text", usage="الشي",
+                  description="تعطين نفسك أي شي: فلوس، أغراض، كوكب، خبرة… (مثل اعطاء)", order=58)
+async def cmd_self_give(cx: CommandContext) -> None:
+    await _give_take(cx, 1, "اعطيني 5000", self_only=True)
+
+
+@registry.command("dev_self_take", ("خصم مني", "اسحب مني"), section=S, min_rank=Rank.DEVELOPER, where="any",
+                  args="text", usage="الشي", description="تخصمين من حسابك أي شي", order=59)
+async def cmd_self_take(cx: CommandContext) -> None:
+    await _give_take(cx, -1, "خصم مني 5000", self_only=True)
+
+
+# ── لوحة المطورة 💎 ──────────────────────────────────
+PANEL_CASH = {"c1": 100_000, "c2": 1_000_000, "c3": 10_000_000, "c4": 100_000_000}
+
+
+async def panel_text(svc: Services, uid: int, name: str, note: str = "") -> str:
+    from zhoo.systems import bazaar
+    nw = await market.net_worth(svc, GLOBAL, uid)
+    st = await svc.db.fetchone("SELECT xp, wins FROM player_stats WHERE user_id = ?", (uid,))
+    planets = await svc.db.fetchval("SELECT COUNT(*) FROM space_planets WHERE chat_id = ? AND owner_id = ?",
+                                    (GLOBAL, uid))
+    items = len(await bazaar.bag(svc, uid))
+    text = T.DG_PANEL.format(who=mention(uid, name), cash=f"{nw['cash']:,}", bank=f"{nw['bank']:,}",
+                             worth=f"{nw['total']:,}", xp=f"{(st['xp'] if st else 0):,}", wins=f"{(st['wins'] if st else 0):,}",
+                             planets=planets or 0, items=items)
+    return text + ("\n" + T.LINE + "\n" + note if note else "")
+
+
+def panel_kb(uid: int) -> InlineKeyboardMarkup:
+    b = InlineKeyboardButton
+    return InlineKeyboardMarkup([
+        [b("💵 +100K", callback_data=f"{P}:{uid}:c1"), b("💵 +1M", callback_data=f"{P}:{uid}:c2")],
+        [b("💰 +10M", callback_data=f"{P}:{uid}:c3"), b("👑 +100M", callback_data=f"{P}:{uid}:c4")],
+        [b(T.DG_BTN_XP, callback_data=f"{P}:{uid}:x"), b(T.DG_BTN_WINS, callback_data=f"{P}:{uid}:w")],
+        [b(T.DG_BTN_ITEM, callback_data=f"{P}:{uid}:i"), b(T.DG_BTN_ODD, callback_data=f"{P}:{uid}:o")],
+        [b(T.DG_BTN_PLANET, callback_data=f"{P}:{uid}:p"), b(T.DG_BTN_REFRESH, callback_data=f"{P}:{uid}:r")],
+    ])
+
+
+@registry.command("dev_panel", ("لوحة المطورة", "لوحة المطور", "محفظة المطورة"), section=S, min_rank=Rank.DEVELOPER,
+                  where="any", args="none", description="لوحة أزرار تشحنين بيها حسابك بضغطة 💎", order=57)
+async def cmd_panel(cx: CommandContext) -> None:
+    await cx.reply(await panel_text(cx.services, cx.user.id, cx.user.full_name), reply_markup=panel_kb(cx.user.id))
+
+
+async def _free_planet(svc: Services):
+    import random
+    rnd = random.Random()
+    for _ in range(60):
+        g = rnd.choice(U.GALAXIES)
+        idx = rnd.choice(U.rarest(g.num, "legendary") or (rnd.randint(1, g.count),))
+        taken = await svc.db.fetchval("SELECT 1 FROM space_planets WHERE chat_id = ? AND galaxy = ? AND idx = ?",
+                                      (GLOBAL, g.num, idx))
+        if not taken:
+            return U.planet(g.num, idx)
+    return None
+
+
+async def panel_action(svc: Services, uid: int, action: str) -> str:
+    import random
+    from zhoo.core import items as I
+    if action in PANEL_CASH:
+        goods = [DevGood("cash", "cash", PANEL_CASH[action])]
+    elif action == "x":
+        goods = [DevGood("xp", "xp", 5_000)]
+    elif action == "w":
+        goods = [DevGood("wins", "wins", 10)]
+    elif action == "i":
+        goods = [DevGood("item", I.random_item(random.Random(), ("legendary", "mythic")).code, 1)]
+    elif action == "o":
+        g = random.choice(U.GALAXIES)
+        goods = [DevGood("item", I.galaxy_oddities(g.num)[-1].code, 1)]
+    elif action == "p":
+        p = await _free_planet(svc)
+        if p is None:
+            return T.DG_PANEL_NO_PLANET
+        goods = [DevGood("planet", p.code, 1)]
+    else:
+        return ""
+    try:
+        await apply(svc, uid, goods, 1, uid)
+    except DevFail as e:
+        return _fail_text(e, 1)
+    await svc.audit.log("dev_give", actor_id=uid, target_id=uid,
+                        details={"goods": [f"{g.kind}:{g.key}:{g.qty}" for g in goods], "panel": True})
+    return T.DG_PANEL_GOT.format(goods="\n".join(f"➕ {g.label}" for g in goods))
+
+
 @registry.command("dev_reset", ("تصفير حسابه", "تصفير حساب"), section=S, min_rank=Rank.DEVELOPER, where="any",
                   args="target", usage="بالرد/اليوزر/الايدي",
                   description="يمسح كل فلوسه وأملاكه وكواكبه وخبرته (يسألك تأكيد أول)", order=64)
@@ -317,6 +431,17 @@ async def on_button(q, msg: Message, svc: Services, bot, uid_raw: str, action: s
         await q.answer(T.DG_ONLY_DEV, show_alert=True)
         return
     uid = int(uid_raw)
+    if action in (*PANEL_CASH, "x", "w", "i", "o", "p", "r"):
+        if q.from_user.id != uid:
+            await q.answer(T.DG_ONLY_DEV, show_alert=True)
+            return
+        note = await panel_action(svc, uid, action) if action != "r" else ""
+        await q.answer()
+        try:
+            await msg.edit_text(await panel_text(svc, uid, q.from_user.full_name, note), reply_markup=panel_kb(uid))
+        except BadRequest:
+            pass
+        return
     if action == "y":
         await reset(svc, uid, q.from_user.id)
         await svc.audit.log("dev_reset", chat_id=msg.chat.id, actor_id=q.from_user.id, target_id=uid)

@@ -938,6 +938,42 @@ async def cmd_oddities(cx: CommandContext) -> None:
     await cx.reply(text, reply_markup=InlineKeyboardMarkup(rows))
 
 
+@registry.command("odd_mine", ("غرائبي", "مجموعتي الغريبة", "غرائبه"), section=S,
+                  description="مجموعتك من الغرائب: الأبعاد والمجرات والكواكب، وشكد باقي 🌀", order=62)
+async def cmd_odd_mine(cx: CommandContext) -> None:
+    if not await economy._guard(cx):
+        return
+    from zhoo.core import universe as U
+    from zhoo.systems import dims
+    reply = cx.message.reply_to_message
+    target = reply.from_user if cx.message.text.strip().endswith("ه") and reply and reply.from_user else cx.user
+    mine = await odd_codes(cx.services, target.id)
+    kinds = [I._from36(c[1:]) % 4 for c in mine if I._from36(c[1:]) is not None]
+    dim_total = sum(len(v) for v in I.O.DIM_ODDITIES.values())
+    gal_total = len(U.GALAXIES) * I.O.GALAXY_ODDITIES
+    lines = [T.ODD_MINE_HEAD.format(who=mention(target.id, target.full_name)), T.LINE,
+             T.ODD_MINE_DIMS.format(n=kinds.count(0), total=dim_total, bar=_bar(kinds.count(0), dim_total))]
+    for key in I.ODD_DIMS:
+        n = sum(o.code in mine for o in I.dim_oddities(key))
+        if n:
+            lines.append(T.ODD_MINE_DIM_LINE.format(label=dims.DIMS[key].label, n=n))
+    lines.append(T.ODD_MINE_GALS.format(n=kinds.count(1), total=gal_total, bar=_bar(kinds.count(1), gal_total)))
+    best = []
+    for g in U.GALAXIES:
+        n = sum(o.code in mine for o in I.galaxy_oddities(g.num))
+        if n:
+            best.append((n, g))
+    best.sort(key=lambda x: (-x[0], x[1].num))
+    for n, g in best[:6]:
+        lines.append(T.ODD_MINE_GAL_LINE.format(emoji=g.emoji, name=g.name, n=n, total=I.O.GALAXY_ODDITIES,
+                                                mark=" 🏆" if n == I.O.GALAXY_ODDITIES else ""))
+    lines += [T.ODD_MINE_PLANETS.format(n=kinds.count(2)), T.LINE,
+              T.ODD_MINE_FULL.format(full=sum(1 for n, _ in best if n == I.O.GALAXY_ODDITIES))]
+    if not mine:
+        lines.append(T.ODD_MINE_EMPTY)
+    await cx.reply("\n".join(lines))
+
+
 @registry.command("odd_galaxy", ("غرائب مجرة", "غرائب المجرة"), section=S, args="text", usage="رقم أو اسم المجرة",
                   description="غرائب مجرة: الثمانية بصورها، وشكد جمعت منها 🌌", order=61)
 async def cmd_odd_galaxy(cx: CommandContext) -> None:

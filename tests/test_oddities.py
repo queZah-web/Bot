@@ -155,3 +155,16 @@ async def test_oddity_sell_tiers_safe(env, shots):
 def test_dim_oddity_types_valid(dim):
     for t, name, lore, rarity in O.DIM_ODDITIES[dim]:
         assert t in O.ODD_TYPES and rarity in ("rare", "epic", "legendary", "mythic") and lore.endswith(".")
+
+
+async def test_my_collection(env, shots):
+    svc = env[0]
+    await _setup(env)
+    assert "ما جمعت" in await _say(env, ALI, "غرائبي")
+    for it in I.galaxy_oddities(2):
+        await _give_item(svc, ALI, it, 1)
+    await _give_item(svc, ALI, I.dim_oddities("time")[0], 1)
+    await _give_item(svc, ALI, I.planet_oddities(2, 5)[0], 1)
+    out = await _say(env, ALI, "غرائبي")
+    assert "<b>8</b> من 408" in out and "<b>1</b> من 56" in out and "🏆" in out
+    assert U.galaxy(2).name in out and "غرائب الكواكب: <b>1</b>" in out
