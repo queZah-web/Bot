@@ -65,6 +65,12 @@ async def on_chat_member(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     svc = get_services(context)
     old, new = cmu.old_chat_member.status, cmu.new_chat_member.status
     admin_states = {S.ADMINISTRATOR, S.OWNER}
+    # تنبيه المالكين (قبل مسح الذاكرة، حتى نعرف صاحب المجموعة حتى لو هو اللي طلع)
+    try:
+        from zhoo.systems import staffwatch
+        await staffwatch.on_member_update(context.bot, svc, cmu)
+    except Exception:                                  # التنبيه ما يوقف باقي المتابعة
+        log.exception("فشل تنبيه الإدارة")
     if old in admin_states or new in admin_states:
         svc.perms.invalidate(cmu.chat.id)
 

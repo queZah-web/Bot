@@ -60,6 +60,7 @@ LAYOUT: dict[str, list[tuple[str, list[str]]]] = {
         ("التثبيت", ["pin", "unpin", "unpin_all"]),
         ("حالة زهو", ["bot_pause", "bot_resume", "bot_disable", "bot_enable", "greet_off", "greet_on"]),
         ("قناة السجل", ["log_set", "log_show", "log_clear"]),
+        ("تنبيهات الإدارة", ["staff_alerts_on", "staff_alerts_off"]),
         ("أدوات", ["mention_all", "mention_stop", "calc", "units", "roman", "age", "reverse", "count_chars", "azkar_now", "kickme"]),
         ("الوقت", ["time", "date", "world_time", "world_clock", "countdown"]),
         ("التحميل", ["youtube", "tiktok", "soundcloud"]),
