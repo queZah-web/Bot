@@ -12,6 +12,8 @@ callback: it:<فعل>:<أ>:<ب>
 """
 from __future__ import annotations
 
+import re
+
 import hashlib
 import logging
 import random
@@ -1024,6 +1026,24 @@ async def on_button(q, msg: Message, svc: Services, bot, action: str, a: str, b:
         cash = (await svc.economy.wallet(GLOBAL, uid))["balance"]
         note = T.IT_BOUGHT_NOTE.format(name=item.name, price=_n(n), cash=_n(cash))
         await _show(msg, svc, bot, await shop_item_view(svc, uid, shop, item, note))
+        return
+    if action == "C":
+        from zhoo.systems import crafting
+        if not a.isdigit() or not b.lstrip("-").isdigit() or crafting.find(a) is None:
+            await q.answer()
+            return
+        if int(b) != uid:
+            await q.answer(T.IT_A_NOT_YOURS, show_alert=True)
+            return
+        recipe = crafting.find(a)
+        miss = await crafting.missing(svc, uid, recipe)
+        result, item, master = await crafting.craft(svc, uid, recipe)
+        if result != "ok":
+            plain = re.sub(r"<[^>]+>", "", crafting.fail_text(result, recipe, miss)).replace(f"{T.BULLET} ", "")
+            await q.answer(plain[:190], show_alert=True)
+            return
+        await q.answer(T.CR_A_DONE.format(name=item.name))
+        await _show(msg, svc, bot, await bag_item_view(svc, uid, item, crafting.crafted_note(recipe, item, master)))
         return
     if action == "G":
         from zhoo.core import universe as U

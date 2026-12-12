@@ -3624,3 +3624,19 @@ ODD_MINE_GAL_LINE = "   ▫️ {emoji} {name}: {n} من {total}{mark}"
 ODD_MINE_PLANETS = "🪐 غرائب الكواكب: <b>{n}</b>"
 ODD_MINE_FULL = "🏆 مجرات كملت غرائبها: <b>{full}</b>"
 ODD_MINE_EMPTY = "💡 بعدك ما جمعت ولا غريبة. ابدأ من <code>غرائب</code> أو تبويب «🌀 غرائب» بأي متجر"
+
+
+# ── الصناعة ⚒ ───────────────────────────────────────
+CR_HEAD = (title("الـحَـدَّاد", "⚒") + "\n"
+           "<i>جيب موارد من الأبعاد، وادفع أجرة الحداد، ويطلعلك غرض لحقيبتك. وأحياناً تطلع تحفة أندر ✨</i>")
+CR_LINE = "{n}. {emoji} <b>{name}</b>{ready}\n   🎁 {out} ⋅ {rarity} ⋅ 💵 الأجرة: <b>{fee}</b> 🌸"
+CR_PART = "{mark} {res} {got}/{q}"
+CR_UP = " (و{pct}% تحفة {icon})"
+CR_TIP = "💵 كاشك: <b>{cash}</b> 🌸\n💡 <code>اصنع 1</code> أو اضغط الوصفة ⋅ الموارد تجيبها من <code>سوق البعد</code>"
+CR_PICK = f"{BULLET} اكتب رقم الوصفة أو اسمها، مثل <code>اصنع 1</code> 🌸"
+CR_NO_RES = f"{BULLET} ما عندك موارد كافية ⚒\nتحتاج: {{need}}\n💡 تشتريها من <code>سوق البعد</code>"
+CR_NO_FUNDS = f"{BULLET} أجرة الحداد <b>{{fee}}</b> 🌸 وما عندك كفاية."
+CR_DONE = "⚒ صنعت <b>{recipe}</b> وطلع: <b>{name}</b> ⋅ الأجرة {fee} 🌸"
+CR_MASTER = "✨ <b>تحفة!</b> صنعت <b>{recipe}</b> وطلع أندر من المتوقع: <b>{name}</b> 🎉"
+CR_BTN_DIMS = "🌀 الأبعاد"
+CR_A_DONE = "⚒ صنعت {name}"

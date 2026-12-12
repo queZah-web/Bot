@@ -44,12 +44,16 @@ class TradeFail(Exception):
 
 @dataclass(frozen=True)
 class Good:
-    kind: str           # cash | asset | planet | res
+    kind: str           # cash | asset | planet | res | item
     key: str
     qty: int
 
     @property
     def label(self) -> str:
+        if self.kind == "item":
+            from zhoo.core import items as I
+            it = I.from_code(self.key)
+            return f"{it.rarity_icon} {esc(it.name)} <code>{it.code}</code> × <b>{self.qty}</b>"
         if self.kind == "cash":
             return f"💵 <b>{self.qty:,}</b> 🌸"
         if self.kind == "asset":
@@ -85,6 +89,9 @@ def parse_good(text: str) -> Good | None:
         n = int(k) * (1000 if raw.lower().endswith("k") else 1)
         return Good("cash", "cash", n) if n > 0 else None
     words = raw.split()
+    item_good = _parse_item(words)
+    if item_good is not None:
+        return item_good
     if words[0] in ("كوكب", "الكوكب") and len(words) == 2:
         words = words[1:]
     p = U.parse_code(" ".join(words))
@@ -100,6 +107,19 @@ def parse_good(text: str) -> Good | None:
     if res is not None and qty > 0:
         return Good("res", res.key, qty)
     return None
+
+
+def _parse_item(words: list[str]) -> Good | None:
+    """«غرض W1S 2» أو الرمز لحاله «W1S»."""
+    from zhoo.core import items as I
+    from zhoo.core.normalize import normalize
+    if words and normalize(words[0]) in (normalize("غرض"), normalize("غريبة"), normalize("غريبه")):
+        words = words[1:]
+    if not words or len(words) > 2 or words[0][:1].upper() not in "ZXW" or not words[0].isascii():
+        return None
+    qty = int(words[1]) if len(words) == 2 and words[1].isdigit() else (1 if len(words) == 1 else 0)
+    it = I.from_code(words[0])
+    return Good("item", it.code, qty) if it is not None and 0 < qty <= 99 else None
 
 
 def parse_side(text: str) -> list[Good] | None:
@@ -125,6 +145,10 @@ async def has_goods(svc: Services, chat_id: int, user_id: int, goods: list[Good]
             return g
         if g.kind == "res" and cargo.get(g.key, (0, 0))[0] < g.qty:
             return g
+        if g.kind == "item":
+            from zhoo.systems import bazaar
+            if await bazaar.have(svc, user_id, g.key) < g.qty:
+                return g
         if g.kind == "planet":
             p = U.parse_code(g.key)
             row = await space.owner_row(svc, chat_id, p)
@@ -152,6 +176,14 @@ async def _move(svc: Services, conn, chat_id: int, src: int, dst: int, g: Good) 
             raise TradeFail(g)
         cur = await conn.execute("SELECT COUNT(*) FROM space_planets WHERE chat_id = ? AND owner_id = ?", (chat_id, dst))
         if (await cur.fetchone())[0] > space.MAX_PLANETS:
+            raise TradeFail(g)
+        return
+    if g.kind == "item":
+        from zhoo.systems import bazaar
+        cur = await conn.execute("SELECT qty, paid FROM item_bag WHERE user_id = ? AND code = ?", (src, g.key))
+        row = await cur.fetchone()
+        paid = row[1] * g.qty // row[0] if row and row[0] else 0
+        if not await bazaar._take(conn, src, g.key, g.qty) or not await bazaar._add(conn, dst, g.key, g.qty, paid):
             raise TradeFail(g)
         return
     table, col = ("assets", "item") if g.kind == "asset" else ("dim_cargo", "res")
