@@ -47,7 +47,7 @@ MAX_PENDING = 10
 TIER_WORDS = {"فوري": "now", "فورا": "now", "فوراً": "now", "بتاني": "wait", "بتأني": "wait", "عادي": "wait",
               "بصبر": "slow", "صبر": "slow", "غالي": "slow", "اغلى": "slow", "أغلى": "slow"}
 CAT_SHORT = {"weapon": "⚔️ أسلحة", "armor": "🛡 دروع", "potion": "🧪 جرعات", "book": "📜 كتب",
-             "treasure": "👑 تحف", "material": "💠 مواد", "creature": "🥚 مخلوقات"}
+             "treasure": "👑 تحف", "material": "💠 مواد", "creature": "🥚 مخلوقات", "oddity": "🌀 غرائب"}
 
 
 def _n(x: int) -> str:
@@ -384,7 +384,7 @@ async def shop_view(svc: Services, user_id: int, shop: I.Shop, view: str = "all"
     lines.append(T.IT_SHOP_TIP)
     k = shop.key
     tabs = [Btn(("• " if view == "all" else "") + T.IT_VIEW_ALL, callback_data=f"it:v:{k}:all")]
-    tabs += [Btn(("• " if view == c else "") + CAT_SHORT[c], callback_data=f"it:v:{k}:{c}") for c in I.CAT_KEYS]
+    tabs += [Btn(("• " if view == c else "") + CAT_SHORT[c], callback_data=f"it:v:{k}:{c}") for c in I.ALL_CATS]
     nums = [Btn(f"{n}. {it.type_name}", callback_data=f"it:o:{k}:{it.code}") for n, it in enumerate(items, 1)]
     rows = [nums[i:i + 4] for i in range(0, len(nums), 4)]
     rows += [tabs[i:i + 4] for i in range(0, len(tabs), 4)]
@@ -468,7 +468,10 @@ async def bag_item_view(svc: Services, owner: int, item: I.Item, note: str = "")
                              callback_data=f"it:S:{c}:{owner}")])
         if item.type == "chest":
             rows.append([Btn(T.IT_BTN_OPEN, callback_data=f"it:x:{item.code}:{owner}")])
-    rows.append([Btn(T.IT_BTN_BAG_BACK, callback_data=f"it:B:{owner}:1")])
+    back = [Btn(T.IT_BTN_BAG_BACK, callback_data=f"it:B:{owner}:1")]
+    if item.place.startswith("مجرة") and (g := _odd_galaxy_of(item)):
+        back.append(Btn(T.ODD_BTN_GALAXY, callback_data=f"it:G:{g}:{owner}"))
+    rows.append(back)
     return cap, InlineKeyboardMarkup(rows), _item_key(item), _item_render(item)
 
 
@@ -483,7 +486,7 @@ async def bag_view(svc: Services, owner: int, who: str, name: str, page: int = 1
         if waiting:
             text += "\n" + T.IT_BAG_PENDING.format(n=len(waiting), total=_n(sum(r["total"] for r in waiting)))
         return text, (InlineKeyboardMarkup([sales_btn]) if sales_btn else None), None, None
-    cats = [c for c in I.CAT_KEYS if any(i.category == c for i, _ in every)]
+    cats = [c for c in I.ALL_CATS if any(i.category == c for i, _ in every)]
     cat = cat if cat in cats else "all"
     items = every if cat == "all" else [(i, q) for i, q in every if i.category == cat]
     pages = (len(items) + BAG_PAGE - 1) // BAG_PAGE
@@ -854,10 +857,99 @@ async def cmd_guide(cx: CommandContext) -> None:
     rar = "\n".join(T.IT_GUIDE_RARITY.format(icon=B.RARITY_ICON[r], name=B.RARITIES[r][0], lo=_n(B.RARITIES[r][3]),
                                              hi=_n(B.RARITIES[r][4])) for r in B.RARITY_ORDER)
     cats = "\n".join(T.IT_GUIDE_CAT.format(emoji=e, name=n, types="، ".join(
-        v[0] for v in B.TYPES.values() if v[1] == c)) for c, (n, e) in B.CATEGORIES.items())
+        v[0] for v in I.ALL_TYPES.values() if v[1] == c)) for c, (n, e) in B.CATEGORIES.items())
     planets = sum(g.count for g in U.GALAXIES)
     await cx.reply(T.IT_GUIDE.format(variety=f"{I.total_variety() // 1_000_000:,} مليون", planets=_n(planets),
-                                     rarities=rar, cats=cats))
+                                     rarities=rar, cats=cats) + "\n" + T.IT_GUIDE_ODD.format(n=_n(I.total_oddities())))
+
+
+# ── الغرائب 🌀 ──────────────────────────────────────
+def _odd_galaxy_of(item: I.Item) -> int | None:
+    n = I._from36(item.code[1:]) if item.code.startswith("W") else None
+    return n // 4 // 8 if n is not None and n % 4 == 1 else None
+
+
+async def odd_codes(svc: Services, user_id: int) -> set[str]:
+    rows = await svc.db.fetchall("SELECT code FROM item_bag WHERE user_id = ? AND qty > 0 AND code LIKE 'W%'",
+                                 (user_id,))
+    return {r["code"] for r in rows}
+
+
+def _bar(have: int, total: int) -> str:
+    full = round(10 * have / total) if total else 0
+    return "▰" * full + "▱" * (10 - full)
+
+
+async def odd_galaxy_view(svc: Services, user_id: int, gnum: int):
+    from zhoo.core import universe as U
+    g = U.galaxy(gnum)
+    items = I.galaxy_oddities(gnum)
+    mine = await odd_codes(svc, user_id)
+    owned = [it.code in mine for it in items]
+    have = sum(owned)
+    lines = [T.ODD_G_HEAD.format(emoji=g.emoji, name=g.name), T.LINE]
+    for n, (it, ok) in enumerate(zip(items, owned), 1):
+        lines.append(T.ODD_G_LINE.format(n=n, mark="✅" if ok else "▫️", icon=it.rarity_icon, name=it.name,
+                                         price=_n(it.price)))
+    lines += [T.LINE, T.ODD_G_PROGRESS.format(have=have, total=len(items), bar=_bar(have, len(items)))]
+    if have == len(items):
+        lines.append(T.ODD_G_FULL.format(name=g.name))
+    lines += [T.ODD_G_WHERE.format(code=f"{gnum}-{1 + (gnum * 37) % g.count}"), T.ODD_G_TIP]
+    nums = [Btn(f"{n}. {it.type_name}", callback_data=f"it:i:{it.code}:{user_id}") for n, it in enumerate(items, 1)]
+    rows = [nums[i:i + 4] for i in range(0, len(nums), 4)]
+    total = len(U.GALAXIES)
+    rows.append([Btn(T.ODD_BTN_PREV, callback_data=f"it:G:{(gnum - 2) % total + 1}:{user_id}"),
+                 Btn(T.ODD_BTN_NEXT, callback_data=f"it:G:{gnum % total + 1}:{user_id}")])
+    rows.append([Btn(T.ODD_BTN_BACK_G, callback_data=f"sp:h:{gnum}:0"),
+                 Btn(T.IT_BTN_BAG, callback_data=f"it:B:{user_id}:1.oddity")])
+    mask = "".join("1" if o else "0" for o in owned)
+    badges = [T.ODD_OWNED if o else "" for o in owned]
+
+    def render():
+        return A.grid_png(items, T.ODD_G_PIC.format(name=g.name), T.ODD_G_SUB.format(have=have, total=len(items)),
+                          badges=badges, merchant=False, seed=gnum * 131, footer=T.ODD_G_FOOT)
+    return "\n".join(lines), InlineKeyboardMarkup(rows), f"it1:og:{gnum}:{mask}", render
+
+
+async def full_galaxies(svc: Services, user_id: int) -> int:
+    from zhoo.core import universe as U
+    mine = await odd_codes(svc, user_id)
+    return sum(all(it.code in mine for it in I.galaxy_oddities(g.num)) for g in U.GALAXIES)
+
+
+@registry.command("oddities", ("غرائب", "الغرائب", "دليل الغرائب", "غرائب الكون"), section=S,
+                  description="الغرائب: أشياء ما موجودة بأي مكان، لكل بعد ومجرة وكوكب 🌀", order=60)
+async def cmd_oddities(cx: CommandContext) -> None:
+    if not await economy._guard(cx):
+        return
+    from zhoo.systems import dims
+    svc, uid = cx.services, cx.user.id
+    dim_lines = []
+    for key in I.ODD_DIMS:
+        d = dims.DIMS.get(key)
+        names = "، ".join(o.name for o in I.dim_oddities(key)[:3]) + "…"
+        dim_lines.append(T.ODD_DIM_LINE.format(label=d.label if d else key, names=names))
+    text = T.ODD_HEAD.format(total=_n(I.total_oddities()), dims="\n".join(dim_lines),
+                             mine=len(await odd_codes(svc, uid)), full=await full_galaxies(svc, uid))
+    btns = [Btn(T.ODD_BTN_DIM.format(emoji=dims.DIMS[k].emoji, name=dims.DIMS[k].name),
+                callback_data=f"it:v:d.{k}:oddity") for k in I.ODD_DIMS if k in dims.DIMS]
+    rows = [btns[i:i + 2] for i in range(0, len(btns), 2)]
+    rows.append([Btn(T.ODD_BTN_FIRST, callback_data=f"it:G:1:{uid}"), Btn(T.IT_BTN_BAG, callback_data=f"it:B:{uid}:1.oddity")])
+    await cx.reply(text, reply_markup=InlineKeyboardMarkup(rows))
+
+
+@registry.command("odd_galaxy", ("غرائب مجرة", "غرائب المجرة"), section=S, args="text", usage="رقم أو اسم المجرة",
+                  description="غرائب مجرة: الثمانية بصورها، وشكد جمعت منها 🌌", order=61)
+async def cmd_odd_galaxy(cx: CommandContext) -> None:
+    if not await economy._guard(cx):
+        return
+    from zhoo.core import universe as U
+    text = " ".join(cx.args).strip()
+    g = U.find_galaxy(text) if text else U.galaxy(1)
+    if g is None:
+        await cx.reply(T.ODD_G_BAD)
+        return
+    await _send(cx, await odd_galaxy_view(cx.services, cx.user.id, g.num))
 
 
 # ── الأزرار ─────────────────────────────────────────
@@ -872,7 +964,7 @@ async def on_button(q, msg: Message, svc: Services, bot, action: str, a: str, b:
             await q.answer()
             return
         if action == "v":
-            view = b if b in I.CAT_KEYS else "all"
+            view = b if b in I.ALL_CATS else "all"
             await q.answer()
             await _show(msg, svc, bot, await shop_view(svc, uid, shop, view))
             return
@@ -896,6 +988,14 @@ async def on_button(q, msg: Message, svc: Services, bot, action: str, a: str, b:
         cash = (await svc.economy.wallet(GLOBAL, uid))["balance"]
         note = T.IT_BOUGHT_NOTE.format(name=item.name, price=_n(n), cash=_n(cash))
         await _show(msg, svc, bot, await shop_item_view(svc, uid, shop, item, note))
+        return
+    if action == "G":
+        from zhoo.core import universe as U
+        if not a.isdigit() or U.galaxy(int(a)) is None:
+            await q.answer()
+            return
+        await q.answer()
+        await _show(msg, svc, bot, await odd_galaxy_view(svc, uid, int(a)))
         return
     if action == "g":
         got, left = await daily_gift(svc, uid)

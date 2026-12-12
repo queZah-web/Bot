@@ -227,7 +227,8 @@ def galaxy_keyboard(g: U.Galaxy) -> InlineKeyboardMarkup:
     n, total = g.num, len(U.GALAXIES)
     return InlineKeyboardMarkup([
         [Btn(T.SP_BTN_BROWSE, callback_data=f"sp:P:{n}:1")],
-        [Btn(T.SP_BTN_EXPLORE_HERE, callback_data=f"sp:e:{n}:0")],
+        [Btn(T.SP_BTN_EXPLORE_HERE, callback_data=f"sp:e:{n}:0"),
+         Btn(T.ODD_BTN_GALAXY, callback_data=f"it:G:{n}:0")],
         [Btn(T.SP_BTN_RARE["legendary"], callback_data=f"sp:r:{n}:0"),
          Btn(T.SP_BTN_RARE["epic"], callback_data=f"sp:r:{n}:1")],
         [Btn(T.SP_BTN_PREV_G, callback_data=f"sp:h:{_wrap(n - 1, total)}:0"),

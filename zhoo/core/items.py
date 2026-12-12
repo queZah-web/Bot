@@ -14,16 +14,19 @@ import time
 from dataclasses import dataclass
 
 from zhoo.data import items_bank as B
+from zhoo.data import oddities_bank as O
 
 PERIOD = 6 * 3600
 PER_CAT = 6
 FEATURED = 8
 
-TYPE_KEYS = tuple(B.TYPES)
-CAT_KEYS = tuple(B.CATEGORIES)
+TYPE_KEYS = tuple(B.TYPES)                 # ⚠️ لا تتجاوز 32 (رموز Z تعتمد على الترتيب)
+CAT_KEYS = tuple(c for c in B.CATEGORIES if c != "oddity")   # أقسام البضاعة العادية
+ALL_TYPES = {**B.TYPES, **O.ODD_TYPES}
+ALL_CATS = CAT_KEYS + ("oddity",)
 # جنس اسم النوع (حتى الصفة تطابقه بكنوز الكواكب، والفعل يطابقه بالوصف)
 FEMININE = {"axe", "staff", "helmet", "cloak", "potion", "scroll", "amulet", "mirror", "hourglass",
-            "crystal", "orb", "herb", "feather", "ingot", "egg"}
+            "crystal", "orb", "herb", "feather", "ingot", "egg"} | O.ODD_FEMININE
 
 # المصادر: أنواع الكواكب، ثم الأبعاد، ثم العام
 SOURCES: tuple[tuple[str, str], ...] = (
@@ -75,19 +78,21 @@ class Item:
     epithet: int
     variant: int
     planet: str | None = None           # كنز كوكب: رمز الكوكب
+    lore: str = ""                      # الغرائب: قصتها المكتوبة
+    place: str = ""                     # الغرائب: وين انلگت
 
     # ── الصفات المحسوبة ──
     @property
     def type_name(self) -> str:
-        return B.TYPES[self.type][0]
+        return ALL_TYPES[self.type][0]
 
     @property
     def category(self) -> str:
-        return B.TYPES[self.type][1]
+        return ALL_TYPES[self.type][1]
 
     @property
     def shape(self) -> str:
-        return B.TYPES[self.type][2]
+        return ALL_TYPES[self.type][2]
 
     @property
     def rarity_name(self) -> str:
@@ -116,7 +121,7 @@ class Item:
     def price(self) -> int:
         _, _, _, lo, hi, _ = B.RARITIES[self.rarity]
         f = (self.variant / 1023) ** 1.6
-        raw = (lo + (hi - lo) * f) * B.TYPES[self.type][3] * (1.25 if self.planet else 1.0)
+        raw = (lo + (hi - lo) * f) * ALL_TYPES[self.type][3] * (1.25 if self.planet else 1.0)
         step = 10 if raw < 2_000 else 50 if raw < 20_000 else 500 if raw < 200_000 else 5_000
         return max(step, int(round(raw / step)) * step)
 
@@ -126,11 +131,13 @@ class Item:
 
     @property
     def effect(self) -> str:
-        return B.TYPES[self.type][5].format(n=self.power)
+        return ALL_TYPES[self.type][5].format(n=self.power)
 
     @property
     def origin(self) -> str:
         kind, key = self.source
+        if self.place:
+            return self.place
         if self.planet:
             return f"كوكب {self.mat_word} ({self.planet})"
         if kind == "p":
@@ -143,6 +150,8 @@ class Item:
     @property
     def description(self) -> str:
         rnd = random.Random(f"desc:{self.code}")
+        if self.lore:
+            return f"{self.lore} {rnd.choice(B.LORE[self.rarity])}"
         fem = self.type in FEMININE
         mat = self.mat_word
         bare = mat[2:] if mat.startswith("ال") else mat
@@ -206,6 +215,107 @@ def signature(gnum: int, idx: int, k: int) -> Item | None:
                 ("p", p.kind if p.kind in B.PLANET_MATERIALS else "rock"), epi, variant, planet=p.code)
 
 
+# ── الغرائب 🌀 (رموز W) ──────────────────────────────
+ODD_DIMS = tuple(O.DIM_ODDITIES)
+_ODD_GLOW = ((150, 90, 230), (60, 200, 210), (240, 120, 180), (250, 190, 70), (110, 220, 140), (120, 150, 255))
+
+
+def _odd_code(n: int, kind: int) -> str:
+    return "W" + _to36(n * 4 + kind)
+
+
+def _odd_variant(code: str) -> int:
+    return random.Random(f"oddv:{code}").randrange(300, 1024)
+
+
+def dim_oddity(dim: str, slot: int) -> Item | None:
+    rows = O.DIM_ODDITIES.get(dim)
+    if not rows or not 0 <= slot < len(rows):
+        return None
+    t, name, lore, rarity = rows[slot]
+    code = _odd_code(ODD_DIMS.index(dim) * 8 + slot, 0)
+    from zhoo.data.dims_bank import DIMENSIONS
+    place = next((d[1] for d in DIMENSIONS if d[0] == dim), dim)
+    color = B.DIM_MATERIALS[dim][slot % len(B.DIM_MATERIALS[dim])][2]
+    return Item(code, t, rarity, name, "", color, ("d", dim), 0, _odd_variant(code),
+                lore=f"{O.ODD_TYPES[t][4]}. {lore}", place=place)
+
+
+def _galaxy_pairs() -> list[tuple[str, int]]:
+    pairs = [(t, q) for t in O.ODD_KEYS for q in range(len(O.QUALITIES))]
+    random.Random("zhoo-oddities-v1").shuffle(pairs)
+    return pairs
+
+
+_PAIRS = _galaxy_pairs()
+
+
+def galaxy_oddity(gnum: int, slot: int) -> Item | None:
+    from zhoo.core import universe as U
+    g = U.galaxy(gnum)
+    if g is None or not 0 <= slot < O.GALAXY_ODDITIES:
+        return None
+    t, q = _PAIRS[((gnum - 1) * O.GALAXY_ODDITIES + slot) % len(_PAIRS)]
+    m, f, why = O.QUALITIES[q]
+    code = _odd_code(gnum * 8 + slot, 1)
+    color = _ODD_GLOW[(gnum + slot) % len(_ODD_GLOW)]
+    return Item(code, t, O.GALAXY_RARITIES[slot], f"{O.ODD_TYPES[t][0]} {f if t in FEMININE else m}", "", color,
+                ("c", "common"), 0, _odd_variant(code),
+                lore=f"{O.ODD_TYPES[t][4]}. {why}. ما تنلگى إلا بمجرة {g.name}.", place=f"مجرة {g.name}")
+
+
+def planet_oddity(gnum: int, idx: int, k: int) -> Item | None:
+    from zhoo.core import universe as U
+    p = U.planet(gnum, idx)
+    if p is None or not 0 <= k < O.PLANET_ODDITIES:
+        return None
+    kind = p.kind if p.kind in O.PHENOMENA else "rock"
+    rnd = random.Random(f"oddp:{p.code}")
+    phen = rnd.sample(O.PHENOMENA[kind], O.PLANET_ODDITIES)[k]
+    t = rnd.sample(sorted(O.CONTAINERS), O.PLANET_ODDITIES)[k]
+    code = _odd_code((gnum * 16384 + idx) * 2 + k, 2)
+    mats = B.PLANET_MATERIALS.get(kind) or B.COMMON_MATERIALS
+    color = mats[(idx + k) % len(mats)][2]
+    return Item(code, t, _SIG_RARITY.get(p.rarity, "rare"), f"{O.ODD_TYPES[t][0]} {O.CONTAINERS[t]} {phen[0]}", "",
+                color, ("p", kind if kind in B.PLANET_MATERIALS else "rock"), 0, _odd_variant(code), planet=p.code,
+                lore=(f"{O.ODD_TYPES[t][4]}، {O.CONTAINERS[t]} {phen[0]}: {phen[1]}. "
+                      f"{'انلگت' if t in FEMININE else 'انلگى'} بكوكب {p.name} بس، وما {'إلها' if t in FEMININE else 'إله'} مثيل."),
+                place=f"كوكب {p.name} ({p.code})")
+
+
+def galaxy_oddities(gnum: int) -> list[Item]:
+    return [o for s in range(O.GALAXY_ODDITIES) if (o := galaxy_oddity(gnum, s))]
+
+
+def dim_oddities(dim: str) -> list[Item]:
+    return [o for s in range(len(O.DIM_ODDITIES.get(dim, ()))) if (o := dim_oddity(dim, s))]
+
+
+def planet_oddities(gnum: int, idx: int) -> list[Item]:
+    return [o for k in range(O.PLANET_ODDITIES) if (o := planet_oddity(gnum, idx, k))]
+
+
+def _odd_from(n: int) -> Item | None:
+    kind, n = n % 4, n // 4
+    if kind == 0:
+        d, slot = divmod(n, 8)
+        return dim_oddity(ODD_DIMS[d], slot) if d < len(ODD_DIMS) else None
+    if kind == 1:
+        gnum, slot = divmod(n, 8)
+        return galaxy_oddity(gnum, slot)
+    if kind == 2:
+        n, k = divmod(n, 2)
+        gnum, idx = divmod(n, 16384)
+        return planet_oddity(gnum, idx, k)
+    return None
+
+
+def total_oddities() -> int:
+    from zhoo.core import universe as U
+    return (sum(len(v) for v in O.DIM_ODDITIES.values()) + len(U.GALAXIES) * O.GALAXY_ODDITIES
+            + U.total_planets() * O.PLANET_ODDITIES)
+
+
 def from_code(code: str) -> Item | None:
     code = (code or "").strip().upper().lstrip("#")
     if len(code) < 2 or len(code) > 12:
@@ -217,6 +327,9 @@ def from_code(code: str) -> Item | None:
         k, n = n % 4, n // 4
         gnum, idx = divmod(n, 16384)
         it = signature(gnum, idx, k)
+        return it if it and it.code == code else None
+    if code[0] == "W":
+        it = _odd_from(n)
         return it if it and it.code == code else None
     if code[0] != "Z":
         return None
@@ -346,12 +459,27 @@ def featured(shop: Shop, per: int) -> list[Item]:
     return out
 
 
+def odd_stock(shop: Shop, per: int) -> list[Item]:
+    """غرائب المتجر: البعد يبيع غرائبه الثمانية، والكوكب غريبتيه + 4 من غرائب مجرته (تتبدل كل فترة)."""
+    if shop.kind == "d":
+        return dim_oddities(shop.ref)
+    p = shop.planet
+    if p is None:
+        return []
+    rnd = random.Random(_seed(shop.key, per, "odd"))
+    return planet_oddities(p.galaxy, p.idx) + rnd.sample(galaxy_oddities(p.galaxy), 4)
+
+
 def stock(shop: Shop, per: int, view: str = "all") -> list[Item]:
-    return featured(shop, per) if view == "all" else category_stock(shop, per, view)
+    if view == "all":
+        return featured(shop, per)
+    if view == "oddity":
+        return odd_stock(shop, per)
+    return category_stock(shop, per, view)
 
 
 def in_stock(shop: Shop, per: int, code: str) -> Item | None:
-    for it in signatures(shop):
+    for it in signatures(shop) + odd_stock(shop, per):
         if it.code == code:
             return it
     for c in CAT_KEYS:

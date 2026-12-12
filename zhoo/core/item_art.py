@@ -465,6 +465,180 @@ def _chest(p, m, g):
         p.disc(u, v, 1.8, _light(g, 0.5))
 
 
+# ── الغرائب 🌀 ──────────────────────────────────────
+def _jar(p, m, g):
+    glass = (210, 228, 248)
+    p.poly([(28, 40), (72, 40), (78, 56), (78, 84), (70, 92), (30, 92), (22, 84), (22, 56)], glass, 0.28)
+    p.poly([(26, 62), (74, 62), (76, 84), (69, 90), (31, 90), (24, 84)], p.grad(_light(m, 0.4), _dark(m, 0.3), 0, 60, 0, 92), 0.85)
+    for u, v, r in ((38, 72, 3), (58, 78, 2.2), (50, 68, 1.6), (64, 70, 2.6)):
+        p.sparkle(u, v, r * 1.6, _light(m, 0.7), 0.9)
+    p.poly([(36, 26), (64, 26), (64, 40), (36, 40)], glass, 0.35)
+    p.poly([(33, 14), (67, 14), (67, 28), (33, 28)], p.grad(_light(WOOD, 0.3), _dark(WOOD, 0.3), 0, 14, 0, 28))
+    p.poly([(30, 26), (70, 26), (68, 34), (32, 34)], (170, 40, 50), 0.9)
+    p.line(30, 50, 30, 82, 2.4, WHITE, 0.5)
+
+
+def _watch(p, m, g):
+    p.ring(50, 14, 7, 3, g)
+    p.poly([(46, 18), (54, 18), (55, 26), (45, 26)], _dark(g, 0.15))
+    p.disc(50, 58, 34, p.grad(_light(g, 0.45), _dark(g, 0.4), 20, 26, 80, 92))
+    p.disc(50, 58, 28, (246, 240, 226))
+    p.ring(50, 58, 28, 1.5, _dark(g, 0.3))
+    for k in range(12):
+        a = k * math.pi / 6
+        p.line(50 + 23 * math.sin(a), 58 - 23 * math.cos(a), 50 + 26 * math.sin(a), 58 - 26 * math.cos(a), 1.6, DARK)
+    p.line(50, 58, 50 + 14 * math.sin(-0.9), 58 - 14 * math.cos(-0.9), 2.4, DARK)
+    p.line(50, 58, 50 + 20 * math.sin(2.3), 58 - 20 * math.cos(2.3), 1.6, m)
+    p.disc(50, 58, 3, m)
+    p.ell(38, 44, 8, 5, WHITE, 0.4)
+
+
+def _key(p, m, g):
+    p.ring(30, 30, 16, 6, p.grad(_light(g, 0.45), _dark(g, 0.35), 14, 14, 46, 46))
+    p.gem(30, 30, 6, m)
+    p.line(41, 41, 82, 82, 7, p.grad(_light(g, 0.4), _dark(g, 0.35), 40, 40, 82, 82))
+    for d in (62, 74):
+        p.poly([(d, d), (d + 6, d - 6), (d + 14, d + 2), (d + 8, d + 8)], _dark(g, 0.1))
+    p.line(44, 40, 76, 72, 1.4, WHITE, 0.5)
+
+
+def _compass(p, m, g):
+    p.disc(50, 52, 38, p.grad(_light(g, 0.4), _dark(g, 0.4), 12, 14, 88, 90))
+    p.disc(50, 52, 31, (30, 34, 54))
+    p.ring(50, 52, 31, 1.4, _light(g, 0.4))
+    for k in range(8):
+        a = k * math.pi / 4
+        p.line(50 + 26 * math.sin(a), 52 - 26 * math.cos(a), 50 + 30 * math.sin(a), 52 - 30 * math.cos(a), 1.4, _light(g, 0.5))
+    a = 2.4
+    tip = (50 + 26 * math.sin(a), 52 - 26 * math.cos(a))
+    tail = (50 - 20 * math.sin(a), 52 + 20 * math.cos(a))
+    side = (50 + 5 * math.cos(a), 52 + 5 * math.sin(a))
+    side2 = (50 - 5 * math.cos(a), 52 - 5 * math.sin(a))
+    p.poly([tip, side, side2], m)
+    p.poly([tail, side, side2], (230, 230, 240))
+    p.disc(50, 52, 3.5, g)
+    p.ring(50, 10, 6, 2.6, g)
+    p.ell(38, 38, 9, 6, WHITE, 0.25)
+
+
+def _seed(p, m, g):
+    p.disc(50, 56, 34, m, 0.18)
+    p.disc(50, 56, 24, m, 0.18)
+    p.ell(50, 60, 18, 24, p.grad(_light(m, 0.45), _dark(m, 0.4), 32, 36, 68, 84))
+    p.path([(50, 38), (48, 52), (52, 66), (50, 80)], 1.6, _dark(m, 0.3), 0.7)
+    p.path([(50, 38), (46, 28), (40, 20)], 2.4, (90, 190, 110))
+    p.ell(38, 20, 8, 4, (110, 210, 120))
+    p.ell(42, 52, 4, 8, WHITE, 0.45)
+
+
+def _eye(p, m, g):
+    p.disc(50, 50, 40, m, 0.15)
+    p.poly([(10, 50)] + [(50 + 40 * math.cos(t), 50 - 24 * math.sin(t)) for t in [k * math.pi / 12 for k in range(13)]]
+           + [(50 + 40 * math.cos(t), 50 + 24 * math.sin(t)) for t in [math.pi - k * math.pi / 12 for k in range(13)]],
+           (244, 240, 236))
+    p.disc(50, 50, 18, p.grad(_light(m, 0.4), _dark(m, 0.45), 34, 34, 66, 66))
+    p.disc(50, 50, 8, DARK)
+    p.disc(44, 44, 4, WHITE, 0.9)
+    p.path([(50 + 40 * math.cos(t), 50 - 24 * math.sin(t)) for t in [k * math.pi / 12 for k in range(13)]], 2.4, _dark(g, 0.3))
+
+
+def _candle(p, m, g):
+    p.ell(50, 88, 30, 6, _dark(g, 0.2))
+    p.ell(50, 85, 26, 5, p.grad(_light(g, 0.4), _dark(g, 0.3), 24, 0, 76, 0))
+    p.poly([(38, 84), (62, 84), (62, 40), (38, 40)], p.grad(_light(m, 0.5), _dark(m, 0.2), 38, 0, 62, 0))
+    p.ell(50, 40, 12, 3, _light(m, 0.6))
+    p.poly([(38, 46), (42, 46), (42, 58), (38, 56)], _light(m, 0.6), 0.9)
+    p.line(50, 40, 50, 34, 1.4, DARK)
+    p.disc(50, 22, 14, (255, 200, 90), 0.2)
+    p.poly([(50, 8), (57, 24), (50, 34), (43, 24)], (255, 190, 70))
+    p.poly([(50, 16), (54, 26), (50, 32), (46, 26)], (255, 245, 200))
+
+
+def _map(p, m, g):
+    p.poly([(14, 22), (36, 16), (64, 24), (86, 18), (86, 80), (64, 86), (36, 78), (14, 84)], PARCH)
+    p.poly([(36, 16), (64, 24), (64, 86), (36, 78)], _dark(PARCH, 0.08))
+    p.path([(22, 70), (32, 56), (44, 60), (54, 44), (68, 50), (74, 34)], 1.6, (150, 60, 50), 0.9)
+    p.line(70, 30, 78, 38, 2.2, (190, 40, 40))
+    p.line(78, 30, 70, 38, 2.2, (190, 40, 40))
+    p.ell(30, 36, 9, 6, m, 0.6)
+    p.ell(56, 68, 7, 5, m, 0.5)
+    for x in (36, 64):
+        p.line(x, 18 if x == 36 else 24, x, 78 if x == 36 else 86, 1, _dark(PARCH, 0.25), 0.6)
+
+
+def _shell(p, m, g):
+    pts = []
+    for k in range(60):
+        t = k / 59 * 4.2 * math.pi
+        r = 4 + t * 2.6
+        pts.append((52 + r * math.cos(t), 54 + r * math.sin(t) * 0.92))
+    p.disc(52, 54, 36, p.grad(_light(m, 0.5), _dark(m, 0.35), 20, 20, 84, 88))
+    p.path(pts, 2.2, _dark(m, 0.35), 0.8)
+    p.ell(40, 40, 8, 5, WHITE, 0.45)
+    p.disc(52, 54, 5, _light(m, 0.7))
+
+
+def _stone(p, m, g):
+    rnd = random.Random(7)
+    pts = [(50 + (32 + rnd.uniform(-4, 4)) * math.cos(a), 54 + (28 + rnd.uniform(-4, 4)) * math.sin(a))
+           for a in [k * math.pi / 8 for k in range(16)]]
+    p.poly(pts, p.grad(_light((120, 118, 124), 0.3), _dark((90, 88, 96), 0.4), 20, 26, 80, 84))
+    for (u0, v0, u1, v1) in ((36, 44, 46, 52), (52, 40, 62, 48), (40, 62, 54, 60), (58, 58, 66, 68)):
+        p.line(u0, v0, u1, v1, 2.4, m)
+        p.line(u0, v0, u1, v1, 5, m, 0.25)
+    p.ell(38, 38, 8, 4, WHITE, 0.25)
+
+
+def _mask(p, m, g):
+    p.poly([(50, 12), (74, 20), (82, 44), (74, 74), (50, 92), (26, 74), (18, 44), (26, 20)],
+           p.grad(_light(m, 0.55), _dark(m, 0.3), 18, 12, 82, 92))
+    p.ell(36, 46, 9, 6, DARK)
+    p.ell(64, 46, 9, 6, DARK)
+    p.path([(40, 72), (50, 76), (60, 72)], 2.4, _dark(m, 0.4))
+    p.path([(50, 22), (46, 34), (54, 34), (50, 22)], 1.6, g, 0.9)
+    p.path([(20, 40), (8, 34)], 2, g)
+    p.path([(80, 40), (92, 34)], 2, g)
+    p.ell(34, 28, 8, 4, WHITE, 0.35)
+
+
+def _lantern(p, m, g):
+    p.ring(50, 10, 7, 2.6, g)
+    p.poly([(34, 18), (66, 18), (72, 28), (28, 28)], p.grad(_light(g, 0.4), _dark(g, 0.35), 28, 0, 72, 0))
+    p.disc(50, 56, 30, m, 0.25)
+    p.poly([(32, 28), (68, 28), (68, 82), (32, 82)], _light(m, 0.35), 0.7)
+    p.disc(50, 56, 10, (255, 236, 170))
+    p.disc(50, 56, 5, WHITE)
+    for x in (32, 50, 68):
+        p.line(x, 28, x, 82, 2.4, _dark(g, 0.2))
+    p.poly([(28, 82), (72, 82), (66, 92), (34, 92)], p.grad(_light(g, 0.4), _dark(g, 0.35), 28, 0, 72, 0))
+
+
+def _cube(p, m, g):
+    top = [(50, 14), (84, 30), (50, 46), (16, 30)]
+    left = [(16, 30), (50, 46), (50, 88), (16, 72)]
+    right = [(50, 46), (84, 30), (84, 72), (50, 88)]
+    p.poly(top, _light(m, 0.45))
+    p.poly(left, m)
+    p.poly(right, _dark(m, 0.35))
+    for face in (top, left, right):
+        p.path(face + [face[0]], 1.6, _light(g, 0.3), 0.9)
+    p.sparkle(50, 30, 6, WHITE)
+    p.path([(26, 50), (40, 56), (40, 70)], 1.4, _light(m, 0.7), 0.8)
+    p.path([(60, 56), (74, 50), (74, 64)], 1.4, _light(m, 0.4), 0.8)
+
+
+def _bell(p, m, g):
+    p.ring(50, 12, 6, 2.6, g)
+    pts = [(50, 18), (64, 24), (70, 44), (74, 68), (86, 78), (14, 78), (26, 68), (30, 44), (36, 24)]
+    p.poly(pts, p.grad(_light(m, 0.5), _dark(m, 0.35), 20, 18, 80, 80))
+    p.ell(50, 78, 36, 5, _dark(m, 0.3))
+    p.disc(50, 86, 6, g)
+    p.path([(28, 64), (72, 64)], 1.6, _light(g, 0.4), 0.9)
+    p.ell(40, 40, 5, 12, WHITE, 0.4)
+    for u, v in ((16, 40), (84, 40)):
+        p.path([(u, v - 6), (u + (4 if u < 50 else -4), v), (u, v + 6)], 1.6, _light(m, 0.6), 0.8)
+
+
 DRAW = {
     "sword": (_sword, -0.7), "dagger": (_dagger, -0.6), "spear": (_spear, -0.7), "bow": (_bow, 0.0),
     "axe": (_axe, -0.45), "staff": (_staff, -0.3), "armor": (_armor, 0.0), "helmet": (_helmet, 0.0),
@@ -473,6 +647,10 @@ DRAW = {
     "amulet": (_amulet, 0.0), "mirror": (_mirror, 0.0), "hourglass": (_hourglass, 0.0), "crystal": (_crystal, 0.0),
     "orb": (_orb, 0.0), "herb": (_herb, 0.0), "feather": (_feather, 0.45), "ingot": (_ingot, 0.0),
     "egg": (_egg, 0.0), "chest": (_chest, 0.0),
+    "jar": (_jar, 0.0), "watch": (_watch, 0.0), "key": (_key, 0.0), "compass": (_compass, 0.0),
+    "seed": (_seed, 0.0), "eye": (_eye, 0.0), "candle": (_candle, 0.0), "map": (_map, 0.0),
+    "shell": (_shell, 0.0), "stone": (_stone, 0.0), "mask": (_mask, 0.0), "lantern": (_lantern, 0.0),
+    "cube": (_cube, 0.0), "bell": (_bell, 0.0),
 }
 
 
@@ -558,7 +736,7 @@ def _card(R, G, B, item, x0, y0, w, h, num: int | None = None, badge: str = "") 
 
 
 def grid_png(items, heading: str, sub: str, *, badges: list[str] | None = None, merchant: bool = True,
-             greet: str = "", theme: str = "night", seed: int = 0) -> bytes:
+             greet: str = "", theme: str = "night", seed: int = 0, footer: str = "ZHOO ⋅ متجر الأبعاد") -> bytes:
     """واجهة متجر (أو حقيبة): عنوان، تاجر، ولحد 8 بطاقات بصفين."""
     cols, cw, ch, gap, top = 4, 222, 278, 14, 176
     W = cols * cw + (cols + 1) * gap
@@ -578,7 +756,7 @@ def grid_png(items, heading: str, sub: str, *, badges: list[str] | None = None, 
         x0 = W - gap - (c + 1) * cw - c * gap           # من اليمين لليسار
         y0 = top + r * (ch + gap)
         _card(R, G, B, it, x0, y0, cw, ch, num=i + 1, badge=(badges[i] if badges else ""))
-    _text(R, G, B, W / 2, H - 32, "ZHOO ⋅ متجر الأبعاد", W, 18, (190, 180, 220))
+    _text(R, G, B, W / 2, H - 32, footer, W, 18, (190, 180, 220))
     return _png(R, G, B)
 
 
