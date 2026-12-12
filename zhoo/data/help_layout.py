@@ -117,7 +117,7 @@ LAYOUT: dict[str, list[tuple[str, list[str]]]] = {
         ("الإعدادات", ["levels_on", "levels_off", "levelup_on", "levelup_off"]),
     ],
     "economy": [
-        ("المحفظة", ["wallet", "their_wallet", "daily", "missions", "tx_history", "transfer", "richest"]),
+        ("المحفظة", ["wallet", "their_wallet", "daily", "missions", "tx_history", "transfer", "money_words", "currency_show", "richest"]),
         ("المتجر", ["shop", "inventory", "custom_title"]),
         ("البنك", ["bank_menu", "bank_open", "bank_me", "bank_their", "bank_card", "card_custom", "card_hide", "card_show",
                    "card_title", "card_title_del", "bank_deposit",
@@ -150,7 +150,7 @@ LAYOUT: dict[str, list[tuple[str, list[str]]]] = {
         ("الصيانة والنسخ", ["maint_on", "maint_off", "backup", "restore"]),
         ("الإذاعة والمساعدين", ["broadcast", "helper_add", "helper_remove", "helpers_list", "ai_usage"]),
         ("السب العام", ["dev_swear_add", "dev_swear_remove"]),
-        ("الاقتصاد", ["dev_panel", "dev_self_give", "dev_self_take", "dev_give", "dev_take", "dev_statement", "dev_split", "dev_reset", "eco_give", "eco_take"]),
+        ("الاقتصاد", ["dev_panel", "dev_self_give", "dev_self_take", "dev_give", "dev_take", "dev_statement", "dev_split", "dev_reset", "eco_give", "eco_take", "currency_set"]),
     ],
 }
 

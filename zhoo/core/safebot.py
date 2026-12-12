@@ -5,16 +5,37 @@
 """
 from __future__ import annotations
 
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import ExtBot
 
+from zhoo.core import currency
 from zhoo.core.swear import detector
 
 
 def clean(text):
-    return detector.mask_html(text) if isinstance(text, str) and text else text
+    return detector.mask_html(currency.apply(text)) if isinstance(text, str) and text else text
+
+
+def _markup(kb):
+    """رمز العملة داخل أزرار الرسالة هم يتبدل."""
+    if not isinstance(kb, InlineKeyboardMarkup) or currency.current().key == currency.DEFAULT:
+        return kb
+    rows = []
+    for row in kb.inline_keyboard:
+        new = []
+        for b in row:
+            if "🌸" in b.text or "زهر" in b.text:
+                d = b.to_dict()
+                d["text"] = currency.apply(b.text)
+                b = InlineKeyboardButton.de_json(d, None)
+            new.append(b)
+        rows.append(new)
+    return InlineKeyboardMarkup(rows)
 
 
 def _fix(args: tuple, kwargs: dict, key: str, pos: int | None) -> tuple[tuple, dict]:
+    if "reply_markup" in kwargs:
+        kwargs["reply_markup"] = _markup(kwargs["reply_markup"])
     if key in kwargs:
         kwargs[key] = clean(kwargs[key])
     elif pos is not None and len(args) > pos:
@@ -36,6 +57,11 @@ class SafeOutputMixin:
     async def edit_message_caption(self, *args, **kwargs):
         args, kwargs = _fix(args, kwargs, "caption", 3)
         return await super().edit_message_caption(*args, **kwargs)
+
+    async def edit_message_reply_markup(self, *args, **kwargs):
+        if "reply_markup" in kwargs:
+            kwargs["reply_markup"] = _markup(kwargs["reply_markup"])
+        return await super().edit_message_reply_markup(*args, **kwargs)
 
     async def answer_callback_query(self, *args, **kwargs):
         args, kwargs = _fix(args, kwargs, "text", 1)

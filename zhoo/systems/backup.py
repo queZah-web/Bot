@@ -17,6 +17,7 @@ from pathlib import Path
 import aiosqlite
 from telegram.error import TelegramError
 
+from zhoo.core import currency
 from zhoo.core import texts as T
 from zhoo.core.context import Services
 
@@ -146,6 +147,7 @@ async def restore(svc: Services, upload: Path) -> Path:
             await svc.db.connect()
             raise
         await svc.bot_settings.load()
+        currency.set_current(svc.bot_settings.get("currency"))
         svc.perms.helpers = {int(x) for x in (svc.bot_settings.get("helpers") or "").split(",") if x.isdigit()}
         svc.reset_caches()
     finally:

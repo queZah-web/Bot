@@ -19,6 +19,8 @@ from zhoo.systems import economy
 
 S = "social"
 NOTE_MAX = 120
+MAX_COUNT = 100
+_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
 
 
 @dataclass(frozen=True)
@@ -47,6 +49,16 @@ GIFT_MAP = {g.key: g for g in GIFTS}
 _NAMES = sorted(((normalize(n), g) for g in GIFTS for n in (g.name,) + g.aliases), key=lambda x: -len(x[0]))
 
 
+def parse_count(text: str) -> tuple[int, str]:
+    """«5 وردة» أو «وردة 5» ← (5، «وردة»)."""
+    words = (text or "").translate(_DIGITS).replace(",", "").split()
+    if words and words[0].isdigit():
+        return int(words[0]), " ".join(words[1:])
+    if len(words) >= 2 and words[1].isdigit():
+        return int(words[1]), " ".join([words[0]] + words[2:])
+    return 1, " ".join(words)
+
+
 def parse(text: str) -> tuple[Gift | None, str]:
     """«دبدوب كل عام وانت بخير» ← (الدبدوب، الرسالة)"""
     t = " ".join((text or "").split())
@@ -69,13 +81,17 @@ async def cmd_catalog(cx: CommandContext) -> None:
         await cx.reply(catalog())
 
 
-@registry.command("gift", ("هدية", "هديه", "اهدي", "أهدي"), section=S, args="text", usage="بالرد + الهدية + رسالة",
+@registry.command("gift", ("هدية", "هديه", "اهدي", "أهدي", "اهداء", "إهداء"), section=S, args="text", usage="بالرد + الهدية + رسالة",
                   description="تهدي عضو هدية ويه رسالة 💝", order=81)
 async def cmd_gift(cx: CommandContext) -> None:
     if not await economy._guard(cx):
         return
     reply = cx.message.reply_to_message
-    gift, note = parse(cx.raw_args)
+    count, rest = parse_count(cx.raw_args)
+    if rest.strip() == "" and count > 0 and cx.raw_args.strip():   # «اهداء 5000» = تحويل فلوس
+        await economy.cmd_transfer(cx)
+        return
+    gift, note = parse(rest)
     if reply is None or reply.from_user is None or reply.sender_chat is not None or gift is None:
         await cx.reply(catalog())
         return
@@ -88,18 +104,30 @@ async def cmd_gift(cx: CommandContext) -> None:
         await cx.reply(T.GIFT_BAD_NOTE)
         return
     svc = cx.services
+    if count < 1:
+        await cx.reply(catalog())
+        return
+    total = gift.price * count
+    have = (await svc.economy.wallet(cx.chat.id, cx.user.id))["balance"]
+    if total > have:                                   # ما عنده: نگله شكد يحتاج وشكد عنده
+        await cx.reply(T.NO_FUNDS_TEXT.format(price=f"{total:,}", balance=f"{have:,}"))
+        return
+    if count > MAX_COUNT:
+        await cx.reply(T.GIFT_MANY.format(max=MAX_COUNT))
+        return
     try:
         async with svc.db.transaction() as conn:
-            await svc.economy.change_in(conn, cx.chat.id, cx.user.id, -gift.price, "gift", gift.key)
-            await conn.execute("INSERT INTO gifts (chat_id, from_id, to_id, gift, price, note, created_at) "
-                               "VALUES (?, ?, ?, ?, ?, ?, ?)",
-                               (GLOBAL, cx.user.id, to.id, gift.key, gift.price, note or None, now()))
+            await svc.economy.change_in(conn, cx.chat.id, cx.user.id, -total, "gift", gift.key)
+            for _ in range(count):
+                await conn.execute("INSERT INTO gifts (chat_id, from_id, to_id, gift, price, note, created_at) "
+                                   "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                                   (GLOBAL, cx.user.id, to.id, gift.key, gift.price, note or None, now()))
     except InsufficientFunds as e:
-        await cx.reply(T.NO_FUNDS_TEXT.format(price=f"{gift.price:,}", balance=f"{e.args[0]:,}"))
+        await cx.reply(T.NO_FUNDS_TEXT.format(price=f"{total:,}", balance=f"{e.args[0]:,}"))
         return
     await svc.users.upsert(to.id, to.first_name, to.last_name, to.username, False)
     text = T.GIFT_SENT.format(a=mention(cx.user.id, cx.user.full_name), b=mention(to.id, to.full_name),
-                              gift=f"{gift.emoji} {gift.name}")
+                              gift=f"{gift.emoji} {gift.name}" + (f" × {count}" if count > 1 else ""))
     if note:
         text += "\n" + T.GIFT_NOTE.format(note=esc(note))
     await cx.reply(text)

@@ -306,15 +306,23 @@ async def on_shop_button(q, msg: Message, svc: Services, uid_raw: str, action: s
 
 
 # ── التحويل ─────────────────────────────────────────
-@registry.command("transfer", ("تحويل", "حول"), section=S, args="text", usage="بالرد + المبلغ",
+@registry.command("transfer", ("تحويل", "حول", "اهداء فلوس", "إهداء فلوس", "اهداء مال"), section=S, args="text", usage="بالرد + المبلغ",
                   description="تحوّل زهرات لعضو (ضريبة 5%)", order=8)
 async def cmd_transfer(cx: CommandContext) -> None:
     if not await _guard(cx):
         return
     reply = cx.message.reply_to_message
-    amount = _amount(cx, TRANSFER_MIN, TRANSFER_MAX)
+    amount = _amount(cx, TRANSFER_MIN, 10 ** 18)
     if reply is None or reply.from_user is None or reply.sender_chat is not None or amount is None:
         await cx.reply(T.TRANSFER_BAD)
+        return
+    fee_all = max(1, amount * TRANSFER_FEE_PCT // 100)
+    have = (await cx.services.economy.wallet(cx.chat.id, cx.user.id))["balance"]
+    if amount + fee_all > have:                         # ما عنده: نگله شكد عنده بالضبط
+        await cx.reply(T.NO_FUNDS_TEXT.format(price=f"{amount + fee_all:,}", balance=f"{have:,}"))
+        return
+    if amount > TRANSFER_MAX:
+        await cx.reply(T.TRANSFER_LIMIT.format(max=f"{TRANSFER_MAX:,}"))
         return
     to = reply.from_user
     if to.id == cx.user.id:
@@ -332,7 +340,7 @@ async def cmd_transfer(cx: CommandContext) -> None:
     try:
         await svc.economy.transfer(cx.chat.id, cx.user.id, to.id, amount, fee)
     except InsufficientFunds as e:
-        await cx.reply(T.NO_FUNDS_TEXT.format(price=amount + fee, balance=e.args[0]))
+        await cx.reply(T.NO_FUNDS_TEXT.format(price=f"{amount + fee:,}", balance=f"{e.args[0]:,}"))
         return
     await svc.users.upsert(to.id, to.first_name, to.last_name, to.username, False)
     await svc.audit.log("transfer", chat_id=cx.chat.id, actor_id=cx.user.id, target_id=to.id,

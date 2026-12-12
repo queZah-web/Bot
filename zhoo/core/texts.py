@@ -915,7 +915,7 @@ TRANSFER_DONE = (
     f"{BULLET} المبلغ: <b>{{amount}}</b> {COIN}\n"
     f"{BULLET} الرسوم: <b>{{fee}}</b> {COIN}"
 )
-TRANSFER_BAD = f"{BULLET} اكتب المبلغ ويا الرد على الشخص رجاءً 🌸 (لحد مليون) مثال: <code>تحويل 100</code>"
+TRANSFER_BAD = f"{BULLET} اكتب المبلغ ويا الرد على الشخص رجاءً 🌸 مثال: <code>تحويل 100</code>"
 TRANSFER_SELF = f"{BULLET} ما يصير تحوّل لنفسك 😄"
 TRANSFER_BOT = f"{BULLET} البوتات ما تستلم زهرات 🤖"
 TRANSFER_NEW = f"{BULLET} حتى تگدر تحوّل، لازم يكون عندك {{n}} رسالة بالمجموعة على الأقل 🌸"
@@ -3640,3 +3640,22 @@ CR_DONE = "⚒ صنعت <b>{recipe}</b> وطلع: <b>{name}</b> ⋅ الأجرة
 CR_MASTER = "✨ <b>تحفة!</b> صنعت <b>{recipe}</b> وطلع أندر من المتوقع: <b>{name}</b> 🎉"
 CR_BTN_DIMS = "🌀 الأبعاد"
 CR_A_DONE = "⚒ صنعت {name}"
+
+
+# ── الفلوس والعملة 💱 ──────────────────────────────
+MW_HEAD = title("فُـلُـوسَـك", "🔢") + "\n{who}"
+MW_CASH = "💵 الكاش: <b>{n}</b> {sym}\n<i>{words}</i>"
+MW_BANK = "🏦 البنك: <b>{n}</b> {sym}\n<i>{words}</i>"
+MW_TOTAL = "💎 الثروة كلها: <b>{n}</b> {sym}\n<i>{words}</i>"
+MW_NUMBER = "🔢 <b>{n}</b>\n<i>{words}</i>"
+MW_BAD = f"{BULLET} اكتب رقم صحيح رجاءً 🌸 مثال: <code>احسب الرقم 1700474</code>"
+CUR_SHOW = "💱 عملة زهو: {emoji} <b>{name}</b> ⋅ الرمز <b>{sym}</b>"
+CUR_USAGE = (title("تَـغْـيِـيـر الـعُـمْـلَـة", "💱") + "\n" + LINE + "\n"
+             "▫️ <code>تغيير العملة الى دينار عراقي</code> ⋅ IQD 🇮🇶\n"
+             "▫️ <code>تغيير العملة الى دولار</code> ⋅ $ 💵\n"
+             "▫️ <code>تغيير العملة الى زهرات</code> ⋅ 🌸\n"
+             "<i>تتغير عند الكل وبكل المجموعات</i>")
+CUR_DONE = ("✅ تغيّرت عملة زهو عند الكل إلى {emoji} <b>{name}</b> ({sym})\n"
+            "مثال: <b>{example}</b>\n<i>{words}</i>")
+TRANSFER_LIMIT = f"{BULLET} أعلى تحويل بالمرة الوحدة <b>{{max}}</b> 🌸"
+GIFT_MANY = f"{BULLET} تگدر تهدي لحد <b>{{max}}</b> هدية بالمرة الوحدة 🎁"

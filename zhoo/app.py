@@ -13,6 +13,7 @@ from telegram.ext import (Application, ApplicationBuilder, CallbackQueryHandler,
 
 from telegram.request import HTTPXRequest
 
+from zhoo.core import currency
 from zhoo import __version__
 from zhoo.config import Settings
 from zhoo.core.safebot import SafeBot
@@ -23,7 +24,7 @@ from zhoo.handlers import callbacks, errors, membership, router, start
 # استيراد الأنظمة يسجل أوامرها بالسجل المركزي
 from zhoo.systems import (aliases, backup, channels, chatinfo, cleanup, inspect, media, quicksetup, suspect, watchdog, botstate, general, group, locks, owner, protect, punish, punish_lists, guardian, logchannel,  # noqa: F401
                           ranks, reports, features, extras, youtube, ai,
-                          bank, economy, feedback, game_pics, games, market, space, dims, trade, stocks, auction, fun, tools, moments, federation, gifts, shield, botcmds, playroom, notes, clock, badges, morals, devgive, sky, whoami, arcade, perks, bankcard, bazaar, pictures, staffwatch, crafting, welcome_seen, levels, replies, social, swear)
+                          bank, economy, feedback, game_pics, games, market, space, dims, trade, stocks, auction, fun, tools, moments, federation, gifts, shield, botcmds, playroom, notes, clock, badges, morals, devgive, sky, whoami, arcade, perks, bankcard, bazaar, pictures, staffwatch, crafting, money, welcome_seen, levels, replies, social, swear)
 
 log = logging.getLogger(__name__)
 
@@ -45,6 +46,7 @@ async def _post_init(app: Application) -> None:
     svc: Services = app.bot_data["services"]
     await svc.db.connect()
     await svc.bot_settings.load()
+    currency.set_current(svc.bot_settings.get("currency"))
     svc.perms.helpers = {int(x) for x in (svc.bot_settings.get("helpers") or "").split(",") if x.isdigit()}
     try:
         await app.bot.set_my_commands([

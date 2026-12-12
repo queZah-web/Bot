@@ -152,7 +152,9 @@ async def test_transfer_rules(env):
     # بدون حد يومي: تحويل كبير يمشي إذا الرصيد يكفي، ومليون هو الأعلى
     await svc.economy.change(GROUP, ALI, 2_000_000, "admin_give")
     assert "تَـمَّ الـتَّـحْـوِيـل" in await say(env, ALI, "تحويل 1000000", reply_to=SARA)
-    assert "لحد مليون" in await say(env, ALI, "تحويل 1000001", reply_to=SARA)
+    assert "1,050,001" in await say(env, ALI, "تحويل 1000001", reply_to=SARA)  # ما يكفي: يگله شكد يحتاج
+    await svc.economy.change(GROUP, ALI, 5_000_000, "admin_give")
+    assert "1,000,000" in await say(env, ALI, "تحويل 1000001", reply_to=SARA)  # يكفي بس فوگ الحد
     assert "تحويل صادر" in await say(env, ALI, "سجل محفظتي")
     assert "U3000003" in await say(env, CREATOR, "الأغنى")
 
