@@ -419,7 +419,7 @@ _OPEN_CHAT = ChatPermissions(
     can_send_videos=True, can_send_video_notes=True, can_send_voice_notes=True, can_send_polls=True,
     can_send_other_messages=True, can_add_web_page_previews=True, can_invite_users=True,
     can_change_info=False, can_pin_messages=False, can_manage_topics=False,
-    can_react_to_messages=True,
+    can_react_to_messages=True, can_edit_tag=True,
 )
 
 
@@ -459,6 +459,7 @@ async def _permissions_after(svc: Services, bot, chat_id: int, key: str, mode: s
         for other, fields in NATIVE_PERMS.items():           # الوسائط المقفولة بالمنع تبقى مقفولة
             if await get_mode(svc, chat_id, other) == "native":
                 perms.update({f: False for f in fields})
+        perms["can_edit_tag"] = not await tags_locked(svc, chat_id)
         return ChatPermissions(**perms)
     try:
         current = (await bot.get_chat(chat_id)).permissions or _OPEN_CHAT
@@ -474,6 +475,34 @@ async def _permissions_after(svc: Services, bot, chat_id: int, key: str, mode: s
             shared = [o for o, f in NATIVE_PERMS.items() if o != key and field in f]
             perms[field] = not any([await get_mode(svc, chat_id, o) == "native" for o in shared])
     return ChatPermissions(**perms)
+
+
+async def tags_locked(svc: Services, chat_id: int) -> bool:
+    return await svc.group_settings.get(chat_id, "tags_locked") == "1"
+
+
+async def set_tags_lock(svc: Services, bot, chat_id: int, locked: bool, by: int) -> str:
+    """قفل/فتح الوسوم من تيليجرام نفسه (صلاحية «تعديل الوسم» للأعضاء). يرجع: ok | same | no_rights"""
+    if await tags_locked(svc, chat_id) == locked:
+        return "same"
+    rights = await svc.perms.bot_rights(bot, chat_id)
+    if rights is None or not rights.can_restrict_members:
+        return "no_rights"
+    if not await get_mode(svc, chat_id, "chat"):            # الدردشة مقفولة كلها: نحفظ بس، والفتح يطبّقه
+        try:
+            current = (await bot.get_chat(chat_id)).permissions or _OPEN_CHAT
+        except TelegramError:
+            current = _OPEN_CHAT
+        perms = {f: getattr(current, f, None) for f in _OPEN_CHAT.to_dict()}
+        perms["can_edit_tag"] = not locked
+        try:
+            await bot.set_chat_permissions(chat_id, ChatPermissions(**perms), use_independent_chat_permissions=True)
+        except TelegramError as e:
+            log.info("فشل قفل الوسوم: %s", e)
+            return "no_rights"
+    await svc.group_settings.set(chat_id, "tags_locked", "1" if locked else "0", by)
+    await svc.audit.log("tags_lock" if locked else "tags_unlock", chat_id=chat_id, actor_id=by)
+    return "ok"
 
 
 async def set_lock(svc: Services, bot, chat_id: int, key: str, on: bool, by: int) -> str:
@@ -587,12 +616,13 @@ async def expected_permissions(svc: Services, chat_id: int) -> ChatPermissions:
     for key, fields in NATIVE_PERMS.items():
         if await get_mode(svc, chat_id, key) == "native":
             perms.update({f: False for f in fields})
+    perms["can_edit_tag"] = not await tags_locked(svc, chat_id)
     return ChatPermissions(**perms)
 
 
 SYNC_FIELDS = ("can_send_messages", "can_send_photos", "can_send_videos", "can_send_video_notes",
                "can_send_voice_notes", "can_send_audios", "can_send_documents", "can_send_polls",
-               "can_send_other_messages", "can_add_web_page_previews", "can_react_to_messages")
+               "can_send_other_messages", "can_add_web_page_previews", "can_react_to_messages", "can_edit_tag")
 
 
 @registry.command("locks_sync", ("مزامنة الاقفال", "مزامنة الأقفال", "تصحيح الاقفال", "تصحيح الأقفال"), section=S,

@@ -57,6 +57,8 @@ LAYOUT: dict[str, list[tuple[str, list[str]]]] = {
         ("القوانين والرابط", ["rules", "rules_set", "rules_del", "link", "group_username", "link_set", "link_del", "link_create"]),
         ("الملاحظات", ["note_save", "note_get", "note_list", "note_del", "note_clear"]),
         ("تعديل المجموعة", ["chat_title", "chat_photo", "chat_bio"]),
+        ("الوسوم", ["tags_info", "tag_self", "tag_self_del", "tag_show", "tag_edit", "tag_del", "tags_lock",
+                    "tags_unlock"]),
         ("التثبيت", ["pin", "unpin", "unpin_all"]),
         ("حالة زهو", ["bot_pause", "bot_resume", "bot_disable", "bot_enable", "greet_off", "greet_on"]),
         ("قناة السجل", ["log_set", "log_show", "log_clear"]),
