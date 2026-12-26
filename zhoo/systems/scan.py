@@ -1,7 +1,8 @@
 """عين زهو 👁: تفحص الصور والفيديوهات والمتحركات والملصقات (والإيموجي المميز) وتمسح الإباحي والعنف الدموي.
 
-- الفحص بـ Claude (نموذج صغير ورخيص). مطفي افتراضياً: يحتاج مفتاح المطور + «تفعيل فحص الصور» من المالك،
-  لأن الصور تنرسل للفحص خارج تيليجرام.
+- المجاني (core/eye.py): على السيرفر نفسه وبدون مفتاح، يكشف الإباحي بس.
+- Claude (إذا أكو مفتاح): أدق ويكشف العنف هم، بس الصور تنرسل خارج تيليجرام. لهذا ينحفظ لكل مجموعة (scan_cloud)
+  وقت «تفعيل فحص الصور» ويا رسالة الشفافية، وما يشتغل لحاله إذا انضاف مفتاح بعدين. إذا وگف نرجع للمجاني.
 - العقوبة حسب قفل «الإباحي» وقفل «العنف» (بالمسح، بالكتم...)، وتمر على locks.enforce مثل باقي الأقفال.
 - الفيديو والمتحركات: لقطات موزعة على طول المقطع. إذا الملف أكبر من 20 ميگا (حد تيليجرام للبوتات)
   أو ماكو ffmpeg: الصورة المصغرة بس. الملصق المتحرك (tgs) كذلك صورته المصغرة.
@@ -18,13 +19,13 @@ import struct
 import subprocess
 import tempfile
 import zlib
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from telegram import Message, MessageEntity
 from telegram.error import TelegramError
 
-from zhoo.core import ffmpeg
+from zhoo.core import eye, ffmpeg
 from zhoo.core import texts as T
 from zhoo.core.commands import registry
 from zhoo.core.context import CommandContext, Services
@@ -48,6 +49,8 @@ MAX_PENDING = 200
 GROUP_SHARE = 0.5                            # المجموعة الوحدة ما تاخذ أكثر من نص الحد اليومي
 
 _parallel = asyncio.Semaphore(4)
+_local = asyncio.Semaphore(1)                # الفحص المجاني ياخذ معالج السيرفر: وحدة وحدة
+LOCAL = "local:"                             # نتائج المجاني تنحفظ منفصلة (ما تشوف العنف)
 _tasks: set[asyncio.Task] = set()
 _inflight: dict[str, asyncio.Task] = {}
 _alerted: dict[str, str] = {}
@@ -240,9 +243,25 @@ async def classify(svc: Services, chat_id: int, images: list[bytes], hint: str =
     return verdict
 
 
+async def classify_local(svc: Services, images: list[bytes]) -> str:
+    """الفحص المجاني على السيرفر. يرفع EyeError."""
+    async with _local:
+        return "porn" if await asyncio.to_thread(eye.is_porn, Path(svc.settings.db_path).parent / "models", images) else "safe"
+
+
 async def _judge(svc: Services, bot, chat_id: int, item: Item) -> str:
     async with _parallel:
-        verdict = await classify(svc, chat_id, await images_of(bot, item), item.hint)
+        images = await images_of(bot, item)
+        if item.key.startswith(LOCAL):
+            verdict = await classify_local(svc, images)
+        else:
+            try:
+                verdict = await classify(svc, chat_id, images, item.hint)
+            except AIError as e:              # خلص الرصيد أو الحد أو انقطع: المجاني أحسن من ولا شي
+                log.info("فحص Claude ما اشتغل (%s)، نستخدم المجاني", e.kind)
+                if e.kind in ("key", "quota_global"):
+                    await _alert(svc, bot, e.kind)
+                return await classify_local(svc, images)      # ما نحفظها كنتيجة Claude
     await svc.db.execute("INSERT OR REPLACE INTO scan_verdicts (file_key, verdict, created_at) VALUES (?, ?, ?)",
                          (item.key, verdict, now()))
     return verdict
@@ -264,8 +283,8 @@ async def verdict_of(svc: Services, bot, chat_id: int, item: Item) -> str:
     return await asyncio.shield(task)
 
 
-async def _emoji_items(svc: Services, bot, ids: list[str]) -> list[Item]:
-    keys = {i: f"emoji:{i}" for i in ids}
+async def _emoji_items(svc: Services, bot, ids: list[str], prefix: str = "") -> list[Item]:
+    keys = {i: f"{prefix}emoji:{i}" for i in ids}
     items = [Item(k, None) for i, k in keys.items() if await known(svc, k)]
     fresh = [i for i, k in keys.items() if not any(x.key == k for x in items)]
     if fresh:
@@ -280,7 +299,12 @@ def has_key(svc: Services) -> bool:
 
 
 async def enabled(svc: Services, chat_id: int) -> bool:
-    return has_key(svc) and await svc.group_settings.get(chat_id, "scan_on") == "1"
+    return await svc.group_settings.get(chat_id, "scan_on") == "1"
+
+
+async def cloud(svc: Services, chat_id: int) -> bool:
+    """المجموعة مفعّلة على Claude (يعني تشوف العنف هم)؟"""
+    return has_key(svc) and await enabled(svc, chat_id) and await svc.group_settings.get(chat_id, "scan_cloud") == "1"
 
 
 async def check(context, svc: Services, msg: Message, chat, user) -> None:
@@ -309,17 +333,18 @@ async def _work(context, svc: Services, msg: Message, chat, user, item: Item | N
                 modes: dict[str, str | None]) -> None:
     from zhoo.systems import locks
     try:
-        items = ([item] if item else []) + (await _emoji_items(svc, context.bot, emojis) if emojis else [])
+        prefix = "" if await cloud(svc, chat.id) else LOCAL
+        items = [replace(item, key=prefix + item.key)] if item else []
+        if emojis:
+            items += await _emoji_items(svc, context.bot, emojis, prefix)
         for it in items:
             verdict = await verdict_of(svc, context.bot, chat.id, it)
             mode = modes.get(verdict)
             if mode:
                 await locks.enforce(context, svc, msg, chat, user, locks.LOCK_MAP[verdict], mode)
                 return
-    except AIError as e:
-        log.info("ما انفحصت الصورة: %s", e.kind)
-        if e.kind in ("key", "quota_global"):
-            await _alert(svc, context.bot, e.kind)
+    except eye.EyeError as e:
+        log.warning("ما انفحصت الصورة: %s", e.kind)
     except TelegramError as e:
         log.info("ما گدرت أنزل الصورة للفحص: %s", e)
     except Exception:  # noqa: BLE001 — مهمة بالخلفية: ما لازم تسكت عن الخطأ
@@ -327,7 +352,7 @@ async def _work(context, svc: Services, msg: Message, chat, user, item: Item | N
 
 
 async def _alert(svc: Services, bot, kind: str) -> None:
-    """ينبه المطورة مرة باليوم إذا الفحص وگف."""
+    """ينبه المطورة مرة باليوم إذا فحص Claude وگف."""
     if _alerted.get(kind) == today():
         return
     _alerted[kind] = today()
@@ -348,27 +373,35 @@ def _probe() -> bytes:
 
 
 @registry.command("scan_on", ("تفعيل فحص الصور", "تفعيل فحص الوسائط", "فحص الصور"), section=S, min_rank=ON_RANK,
-                  description="زهو تفحص الصور والفيديو والملصقات وتمسح الإباحي والعنف 👁", order=2)
+                  description="زهو تفحص الصور والفيديو والملصقات وتمسح الإباحي مجاناً 👁", order=2)
 async def cmd_on(cx: CommandContext) -> None:
     from zhoo.systems import locks
     svc = cx.services
-    if not has_key(svc):
-        await cx.reply(T.SCAN_NO_KEY)
-        return
-    try:       # نتأكد المفتاح يشتغل قبل ما نگول «تم»
-        await classify(svc, cx.chat.id, [_probe()])
-    except AIError as e:
-        await cx.reply(T.SCAN_TEST_FAILED.format(why=_ERRORS.get(e.kind, T.AI_ERR)))
-        return
-    for key in ("porn", "gore"):
+    use_cloud, notes = False, ""
+    if has_key(svc):       # نجرب قبل ما نگول «تم»
+        try:
+            await classify(svc, cx.chat.id, [_probe()])
+            use_cloud = True
+        except AIError as e:
+            notes = "\n" + T.SCAN_CLOUD_FAILED.format(why=_ERRORS.get(e.kind, T.AI_ERR))
+    if not use_cloud:
+        eye.retry_now()
+        try:
+            await classify_local(svc, [_probe()])
+        except eye.EyeError as e:
+            await cx.reply(T.SCAN_TEST_FAILED.format(why=T.SCAN_LOCAL_ERRORS[e.kind]) + notes)
+            return
+    for key in ("porn", "gore") if use_cloud else ("porn",):
         await locks.strengthen(svc, cx.bot, cx.chat.id, key, "delete", cx.user.id)
     await svc.group_settings.set(cx.chat.id, "scan_on", "1", cx.user.id)
-    await svc.audit.log("scan_on", chat_id=cx.chat.id, actor_id=cx.user.id)
+    await svc.group_settings.set(cx.chat.id, "scan_cloud", "1" if use_cloud else "0", cx.user.id)
+    await svc.audit.log("scan_on", chat_id=cx.chat.id, actor_id=cx.user.id, details={"cloud": use_cloud})
     rights = await svc.perms.bot_rights(cx.bot, cx.chat.id)
-    notes = "" if ffmpeg.path() else "\n" + T.SCAN_NO_FFMPEG
+    if not ffmpeg.path():
+        notes += "\n" + T.SCAN_NO_FFMPEG
     if rights is None or not rights.can_delete_messages:
         notes += "\n" + T.LOCK_NEED_RIGHTS
-    await cx.reply(T.SCAN_ON.format(actor=mention(cx.user.id, cx.user.full_name)) + notes)
+    await cx.reply((T.SCAN_ON if use_cloud else T.SCAN_ON_FREE).format(actor=mention(cx.user.id, cx.user.full_name)) + notes)
 
 
 @registry.command("scan_off", ("تعطيل فحص الصور", "تعطيل فحص الوسائط", "ايقاف فحص الصور"), section=S, min_rank=ON_RANK,

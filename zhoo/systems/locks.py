@@ -575,7 +575,7 @@ async def cmd_lock(cx: CommandContext) -> None:
             text += "\n" + T.LOCK_NEED_RIGHTS
         if lock.key in ("porn", "gore"):
             from zhoo.systems import scan
-            if not await scan.enabled(cx.services, cx.chat.id):
+            if not await (scan.cloud if lock.key == "gore" else scan.enabled)(cx.services, cx.chat.id):
                 text += "\n" + T.SCAN_HINT[lock.key]
         await cx.reply(text)
 

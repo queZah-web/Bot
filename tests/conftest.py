@@ -26,3 +26,10 @@ def _open_chat_gate():
     zhoo_replies.gate._hits.clear()
     yield
     zhoo_replies.gate.max_hits = 1
+
+
+@pytest.fixture(autouse=True)
+def _no_model_download(monkeypatch):
+    """الفحص المجاني ينزّل ملفات من الإنترنت: بالاختبارات بديل يگول «سليمة»."""
+    from zhoo.core import eye
+    monkeypatch.setattr(eye, "is_porn", lambda folder, images: False)

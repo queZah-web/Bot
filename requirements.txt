@@ -4,3 +4,5 @@ yt-dlp==2026.10.26
 anthropic==2.11.0
 tzdata==2025.2
 imageio-ffmpeg==0.6.0
+onnxruntime>=1.17,<2
+numpy>=1.26,<3

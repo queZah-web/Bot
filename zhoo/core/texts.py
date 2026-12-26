@@ -2762,19 +2762,35 @@ SCAN_ON = (
     f"{BULLET} بواسطة {{actor}}"
 )
 SCAN_OFF = f"{BULLET} وگفت فحص الصور والفيديو 🌸 بواسطة {{actor}}"
-SCAN_NO_KEY = f"{BULLET} فحص الصور يحتاج مفتاح Claude من المطور (<code>ANTHROPIC_API_KEY</code>) 🔐"
+SCAN_ON_FREE = (
+    title("عَـيْـن زَهْـو", "👁") + f"\n{LINE}\n"
+    f"{BULLET} هسه أفحص الصور والفيديوهات والمتحركات والملصقات، وأمسح <b>الإباحي</b> مجاناً\n"
+    f"{BULLET} للعقوبة الأقوى: <code>قفل الاباحي بالكتم</code>\n"
+    f"{BULLET} المشرفين ما تشملهم\n"
+    f"{LINE}\n"
+    f"🔒 الفحص عندي بالسيرفر، والصور ما تنرسل لأي خدمة ثانية\n"
+    f"⚠️ مشاهد القتل والتعذيب ما يكشفها الفحص المجاني\n"
+    f"{BULLET} بواسطة {{actor}}"
+)
+SCAN_CLOUD_FAILED = f"{BULLET} مفتاح Claude موجود بس ما اشتغل، فأستخدم الفحص المجاني\n{{why}}"
+SCAN_LOCAL_ERRORS = {
+    "lib": f"{BULLET} مكتبة <code>onnxruntime</code> مو مثبتة بالاستضافة",
+    "ffmpeg": f"{BULLET} برنامج ffmpeg مو موجود بالاستضافة",
+    "download": f"{BULLET} ما گدرت أنزل ملفات الفحص، جرب بعد شوية",
+    "image": f"{BULLET} ما گدرت أقرأ صورة التجربة",
+}
 SCAN_TEST_FAILED = f"{BULLET} جربت الفحص وما اشتغل، فما شغّلته 🌸\n{{why}}"
 SCAN_NO_FFMPEG = "⚠️ برنامج ffmpeg مو موجود، فالفيديو أفحص صورته المصغرة بس"
 SCAN_HINT = {
     "porn": f"{BULLET} هذا القفل يشوف الكلام والروابط بس. حتى أفحص الصور والفيديو: <code>تفعيل فحص الصور</code> 👁",
-    "gore": f"{BULLET} هذا القفل يحتاج <code>تفعيل فحص الصور</code> حتى يشتغل 👁",
+    "gore": f"{BULLET} هذا القفل يحتاج فحص Claude (مفتاح من المطور) ويا <code>تفعيل فحص الصور</code>. الفحص المجاني يكشف الإباحي بس 👁",
 }
 SCAN_ALERTS = {
-    "key": "⚠️ <b>فحص الصور وگف:</b> مفتاح Claude مرفوض، تأكدي منه ومن الرصيد",
-    "quota_global": ("⚠️ <b>فحص الصور وصل الحد اليومي</b> (الحد {limit}، والمجموعة الوحدة نصه)، ويرجع باچر\n"
+    "key": "⚠️ <b>فحص Claude وگف:</b> المفتاح مرفوض، تأكدي منه ومن الرصيد. هسه أستخدم الفحص المجاني (الإباحي بس)",
+    "quota_global": ("⚠️ <b>فحص Claude وصل الحد اليومي</b> (الحد {limit}، والمجموعة الوحدة نصه)، ويرجع باچر. هسه أستخدم الفحص المجاني (الإباحي بس)\n"
                      "تگدرين تزيديه بـ <code>ZHOO_SCAN_DAILY_LIMIT</code>"),
 }
-SCAN_USAGE = "\n👁 فحص الصور: اليوم <b>{today}</b> من {limit} ⋅ آخر 30 يوم <b>{month}</b> ⋅ تقريباً <b>${cost}</b>"
+SCAN_USAGE = "\n👁 فحص الصور بـ Claude: اليوم <b>{today}</b> من {limit} ⋅ آخر 30 يوم <b>{month}</b> ⋅ تقريباً <b>${cost}</b>"
 STATUS_HEAD = "✦ <b>حالة {title}</b> 📊\nزهو: {state}"
 STATUS_PROTECT = "🛡 الحماية"
 STATUS_SWEAR = "قفل السب"

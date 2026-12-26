@@ -11,6 +11,7 @@ import pytest
 from telegram import (Animation, Chat, Document, Message, MessageEntity, PhotoSize, Sticker, Update, User, Video,
                       VideoNote)
 
+from zhoo.core import eye as free_eye
 from zhoo.core import ffmpeg
 from zhoo.handlers import router
 from zhoo.systems import locks, quicksetup, scan, shield, swear
@@ -179,10 +180,11 @@ async def test_bad_key_alerts_owner_once(env, eye):
     before = len([c for c in bot.calls if c[0] == "send_message"])
     await send(env, **photo("a1"))
     await send(env, **photo("a2"))
-    alerts = [t for t in bot.sent if "مفتاح Claude مرفوض" in t] or \
+    alerts = [t for t in bot.sent if "فحص Claude وگف" in t] or \
         [c for c in bot.calls if c[0] == "send_message"][before:]
     assert len(alerts) == 1 and eye.deleted == []
-    assert "ما اشتغل" in await say(env, CREATOR, "تفعيل فحص الصور")
+    out = await say(env, CREATOR, "تفعيل فحص الصور")
+    assert "ما اشتغل" in out and "مجاناً" in out and not await scan.cloud(svc, GROUP)
 
 
 async def test_daily_limit(env, eye):
@@ -193,12 +195,12 @@ async def test_daily_limit(env, eye):
     assert len(eye.calls) == 2
 
 
-async def test_needs_key_and_owner(env):
+async def test_hints_and_owner_only(env):
     svc = env[0]
     await svc.groups.upsert(GROUP, "g", None)
-    assert "ANTHROPIC_API_KEY" in await say(env, CREATOR, "تفعيل فحص الصور")
     assert "رتبة" in await say(env, ALI, "تفعيل فحص الصور")
-    assert "تفعيل فحص الصور" in await say(env, CREATOR, "قفل العنف")
+    assert "تفعيل فحص الصور" in await say(env, CREATOR, "قفل الاباحي")
+    assert "Claude" in await say(env, CREATOR, "قفل العنف")
 
 
 def test_frame_times():
@@ -248,3 +250,83 @@ async def test_quick_setup_does_not_kick_adder(env):
     await svc.groups.upsert(GROUP, "g", None)
     await quicksetup.apply_recommended(svc, bot, GROUP, CREATOR)
     assert await locks.get_mode(svc, GROUP, "bots") == "delete"
+
+
+# ── الفحص المجاني ──
+@pytest.fixture
+async def free(env, monkeypatch):
+    """بدون مفتاح: النموذج المحلي يگول إباحي لكل شي."""
+    svc, bot, _ = env
+    await svc.groups.upsert(GROUP, "g", None)
+    f = SimpleNamespace(deleted=[], calls=0, porn=False, exc=None)
+
+    async def get_file(fid, **kw):
+        async def data():
+            return bytearray(JPG)
+        return SimpleNamespace(download_as_bytearray=data)
+
+    async def delete_message(chat_id, message_id, **kw):
+        f.deleted.append(message_id)
+        return True
+
+    def is_porn(folder, images):
+        f.calls += 1
+        if f.exc:
+            raise free_eye.EyeError(f.exc)
+        return f.porn
+    monkeypatch.setattr(bot, "get_file", get_file, raising=False)
+    monkeypatch.setattr(bot, "delete_message", delete_message, raising=False)
+    monkeypatch.setattr(free_eye, "is_porn", is_porn)
+    out = await say(env, CREATOR, "تفعيل فحص الصور")
+    assert "مجاناً" in out and "القتل والتعذيب ما يكشفها" in out
+    assert await locks.get_mode(svc, GROUP, "porn") == "delete" and await locks.get_mode(svc, GROUP, "gore") is None
+    f.calls, f.porn = 0, True
+    return f
+
+
+async def test_free_scan_deletes_without_key(env, free):
+    a = await send(env, **photo())
+    b = await send(env, sticker=sticker(animated=True))
+    c = await send(env, SARA, **photo())
+    assert free.deleted == [a, b, c] and free.calls == 2
+
+
+async def test_adding_key_later_never_uploads_silently(env, free):
+    svc = env[0]
+    svc.settings = replace(svc.settings, anthropic_key="sk-ant-test")
+    svc.ai_client = client = Eye("gore")
+    await send(env, **photo())
+    assert client.calls == [] and free.calls == 1
+    assert "للشفافية" in await say(env, CREATOR, "تفعيل فحص الصور")
+    client.calls.clear()
+    await send(env, **photo("new"))
+    assert len(client.calls) == 1
+
+
+async def test_cloud_failure_falls_back_to_free(env, eye, monkeypatch):
+    monkeypatch.setattr(free_eye, "is_porn", lambda folder, images: True)
+    eye.exc = anthropic.APIConnectionError(request=httpx2.Request("POST", "https://x"))
+    mid = await send(env, **photo())
+    assert eye.deleted == [mid] and await scan.known(env[0], "p1") is None
+
+
+@pytest.mark.parametrize("kind", ["lib", "ffmpeg", "download", "image"])
+async def test_free_scan_failure_is_reported(env, free, kind):
+    await say(env, CREATOR, "تعطيل فحص الصور")
+    free.exc = kind
+    out = await say(env, CREATOR, "تفعيل فحص الصور")
+    assert "ما اشتغل" in out and not await scan.enabled(env[0], GROUP)
+
+
+def test_thresholds():
+    assert free_eye.decide(0.6, 0, 0, 0.1) and free_eye.decide(0, 0.6, 0, 0.1) and free_eye.decide(0, 0, 0, 0.95)
+    assert free_eye.decide(0, 0, 0.4, 0.7)
+    assert not free_eye.decide(0.1, 0.2, 0.9, 0.3)          # المؤخرة وحدها أو ملابس السباحة ما تكفي
+
+
+def test_bad_download_is_rejected(tmp_path, monkeypatch):
+    import io
+    monkeypatch.setattr(free_eye.urllib.request, "urlopen", lambda *a, **k: io.BytesIO(b"evil"))
+    with pytest.raises(free_eye.EyeError):
+        free_eye._fetch(tmp_path, "nudenet.onnx")
+    assert not list(tmp_path.iterdir())
