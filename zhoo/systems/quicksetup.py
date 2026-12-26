@@ -20,7 +20,7 @@ RECOMMENDED = {"guard": "medium", "swear": "warn"}
 # أقفال ما تضايق العضو العادي (الدرع «حماية مجموعتي» أقوى منها)
 CORE_LOCKS: tuple[tuple[str, str], ...] = (
     ("ads", "delete"), ("porn", "mute"), ("userbot", "delete"), ("channels", "delete"), ("edit_media", "delete"),
-    ("bots", "kick"),
+    ("bots", "delete"),
 )
 
 

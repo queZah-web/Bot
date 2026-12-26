@@ -1,10 +1,12 @@
 """درع المجموعة 🛡 ولوحة الحالة.
 
 «حماية مجموعتي» ← تشغّل كل اللي يحمي المجموعة بضغطة وحدة (وتطلع قائمة باللي اشتغل)
-«الغاء حماية مجموعتي» ← ترجع للحماية الخفيفة
+«الغاء حماية مجموعتي» ← ترجع الإعدادات مثل ما جانت قبل الدرع
 «الحالة» ← كل شي بالمجموعة: شغّال ✅ لو مطفي ▫️ (الحماية، الأقفال، السب، الميزات...)
 """
 from __future__ import annotations
+
+import json
 
 from zhoo.core import texts as T
 from zhoo.core.commands import registry
@@ -21,32 +23,64 @@ SHIELD_LOCKS: tuple[tuple[str, str], ...] = (
     ("foreign", "delete"), ("emoji", "delete"), ("numbers", "delete"), ("inline", "delete"),
     ("edit_media", "delete"), ("names", "kick"), ("bots", "kick"), ("usernames", "delete"),
 )
+BACKUP_KEY = "shield_backup"
 SHIELD_GUARDS = ("flood", "repeat", "mentions", "captcha")
 
 
 async def apply_shield(svc: Services, bot, chat_id: int, by: int, on: bool) -> list[str]:
     """يرجع أسماء اللي تغيّر (حتى تنعرض بالرد)."""
     from zhoo.systems import locks, swear
+    if not on:
+        return await _restore(svc, bot, chat_id, by)
     done: list[str] = []
+    before = {"locks": {k: await locks.get_mode(svc, chat_id, k) for k, _ in SHIELD_LOCKS},
+              "guards": {k: await svc.group_settings.get(chat_id, f"guard_{k}") for k in SHIELD_GUARDS},
+              "swear": await swear.get_mode(svc, chat_id), "raid": await svc.group_settings.get(chat_id, "raid_guard")}
     for key, mode in SHIELD_LOCKS:
         lock = locks.LOCK_MAP[key]
-        result = (await locks.strengthen(svc, bot, chat_id, key, mode, by) if on
-                  else await locks.set_mode(svc, bot, chat_id, key, None, by))
+        result = await locks.strengthen(svc, bot, chat_id, key, mode, by)
         if result == "ok":
             done.append(f"{lock.emoji} {lock.name}")
     for key in SHIELD_GUARDS:
-        value = "1" if on else ("1" if key in ("flood", "mentions") else "0")   # الخفيف يبقى
-        if await svc.group_settings.get(chat_id, f"guard_{key}") != value:
-            await svc.group_settings.set(chat_id, f"guard_{key}", value, by)
+        if await svc.group_settings.get(chat_id, f"guard_{key}") in ("0", ""):
+            await svc.group_settings.set(chat_id, f"guard_{key}", "1", by)
             done.append(T.SHIELD_GUARD_NAMES[key])
-    if on:
-        if await swear.get_mode(svc, chat_id) == "off":
-            await swear.set_mode(svc, chat_id, "mute", by)
-            done.append(T.SHIELD_SWEAR)
-        if await svc.group_settings.get(chat_id, "raid_guard") == "0":
-            await svc.group_settings.set(chat_id, "raid_guard", "1", by)
-            done.append(T.SHIELD_RAID)
-    await svc.audit.log("shield_on" if on else "shield_off", chat_id=chat_id, actor_id=by, details={"n": len(done)})
+    if before["swear"] == "off":
+        await swear.set_mode(svc, chat_id, "mute", by)
+        done.append(T.SHIELD_SWEAR)
+    if before["raid"] == "0":
+        await svc.group_settings.set(chat_id, "raid_guard", "1", by)
+        done.append(T.SHIELD_RAID)
+    if not await svc.group_settings.get(chat_id, BACKUP_KEY):     # تشغيله مرتين ما يضيّع الأصل
+        await svc.group_settings.set(chat_id, BACKUP_KEY, json.dumps(before), by)
+    await svc.audit.log("shield_on", chat_id=chat_id, actor_id=by, details={"n": len(done)})
+    return done
+
+
+# درع اشتغل قبل ما نحفظ الإعدادات السابقة: نرجع للخفيف (والبوتات تبقى ممنوعة)
+_LIGHT = {"locks": {k: "delete" if k == "bots" else None for k, _ in SHIELD_LOCKS},
+          "guards": {"flood": "1", "mentions": "1", "repeat": "0", "captcha": "0"}, "swear": None, "raid": None}
+
+
+async def _restore(svc: Services, bot, chat_id: int, by: int) -> list[str]:
+    from zhoo.systems import locks, swear
+    gs, done = svc.group_settings, []
+    before = json.loads(await gs.get(chat_id, BACKUP_KEY) or "null") or _LIGHT
+    for key, mode in before["locks"].items():
+        if await locks.set_mode(svc, bot, chat_id, key, mode, by) == "ok":
+            done.append(locks.LOCK_MAP[key].name)
+    for key, value in before["guards"].items():
+        if await gs.get(chat_id, f"guard_{key}") != value:
+            await gs.set(chat_id, f"guard_{key}", value, by)
+            done.append(T.SHIELD_GUARD_NAMES[key])
+    if before["swear"] and await swear.get_mode(svc, chat_id) != before["swear"]:
+        await swear.set_mode(svc, chat_id, before["swear"], by)
+        done.append(T.SHIELD_SWEAR)
+    if before["raid"] and await gs.get(chat_id, "raid_guard") != before["raid"]:
+        await gs.set(chat_id, "raid_guard", before["raid"], by)
+        done.append(T.SHIELD_RAID)
+    await gs.set(chat_id, BACKUP_KEY, "", by)
+    await svc.audit.log("shield_off", chat_id=chat_id, actor_id=by, details={"n": len(done)})
     return done
 
 
@@ -64,7 +98,7 @@ async def cmd_shield_on(cx: CommandContext) -> None:
 
 
 @registry.command("shield_off", ("الغاء حماية مجموعتي", "إلغاء حماية مجموعتي", "الغاء الحماية القصوى"),
-                  section=S, min_rank=SHIELD_RANK, description="يرجع للحماية الخفيفة", order=1)
+                  section=S, min_rank=SHIELD_RANK, description="يرجع الإعدادات مثل ما جانت قبل الدرع", order=1)
 async def cmd_shield_off(cx: CommandContext) -> None:
     done = await apply_shield(cx.services, cx.bot, cx.chat.id, cx.user.id, False)
     await cx.reply(T.SHIELD_OFF.format(n=len(done), actor=mention(cx.user.id, cx.user.full_name)))
@@ -76,7 +110,7 @@ def _mark(on: bool) -> str:
 
 
 async def status_text(svc: Services, chat_id: int, title: str) -> str:
-    from zhoo.systems import botstate, channels, features, federation, locks, swear
+    from zhoo.systems import botstate, channels, features, federation, locks, scan, swear
     gs = svc.group_settings
     get = gs.get
     state = await botstate.get_state(svc, chat_id)
@@ -90,6 +124,7 @@ async def status_text(svc: Services, chat_id: int, title: str) -> str:
     prot = [
         f"{_mark(swear_mode != 'off')} {T.STATUS_SWEAR}" + (f" ⋅ {T.SWEAR_MODES.get(swear_mode, swear_mode)}"
                                                          if swear_mode != "off" else ""),
+        f"{_mark(await scan.enabled(svc, chat_id))} {T.STATUS_SCAN}",
         f"{_mark(await get(chat_id, 'guard_captcha') == '1')} {T.SHIELD_GUARD_NAMES['captcha']}",
         f"{_mark(await get(chat_id, 'guard_flood') == '1')} {T.SHIELD_GUARD_NAMES['flood']}",
         f"{_mark(await get(chat_id, 'guard_repeat') == '1')} {T.SHIELD_GUARD_NAMES['repeat']}",

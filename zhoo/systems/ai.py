@@ -359,5 +359,14 @@ async def cmd_usage(cx: CommandContext) -> None:
     await cx.reply(T.AI_USAGE.format(
         model=esc(svc.settings.ai_model), key="✅" if svc.settings.anthropic_key else "❌",
         t_req=t["r"], t_in=f"{t['i']:,}", t_out=f"{t['o']:,}", m_req=m["r"], cost=f"{cost:.2f}",
-        limit=svc.settings.ai_daily_limit, groups=groups))
+        limit=svc.settings.ai_daily_limit, groups=groups) + await _scan_usage(svc))
+
+
+async def _scan_usage(svc: Services) -> str:
+    day = await svc.db.fetchval("SELECT COALESCE(SUM(requests),0) FROM scan_usage WHERE day = ?", (today(),), default=0)
+    m = await svc.db.fetchone("SELECT COALESCE(SUM(requests),0) r, COALESCE(SUM(input_tokens),0) i, "
+                              "COALESCE(SUM(output_tokens),0) o FROM scan_usage WHERE day > ?", (day_ago(30),))
+    price_in, price_out = PRICES.get(svc.settings.scan_model, PRICES["claude-opus-5-5"])
+    return T.SCAN_USAGE.format(today=day, limit=svc.settings.scan_daily_limit, month=m["r"],
+                               cost=f"{(m['i'] * price_in + m['o'] * price_out) / 1_000_000:.2f}")
 

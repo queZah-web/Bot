@@ -123,7 +123,7 @@ async def test_shield_on_off_and_status(env):
     status = await _say(env, CREATOR, "الحالة")
     assert "🔒 الإعلانات" in status and "✅ قفل السب" in status and len(status) < 4096
     assert "كلشي شغّال من قبل" in await _say(env, CREATOR, "حماية مجموعتي")
-    assert "رجعت الحماية للخفيف" in await _say(env, CREATOR, "الغاء حماية مجموعتي")
+    assert "رجعت الحماية مثل ما جانت" in await _say(env, CREATOR, "الغاء حماية مجموعتي")
     assert await locks.get_mode(svc, GROUP, "ads") is None
     assert await svc.group_settings.get(GROUP, "guard_flood") == "1"          # الخفيف يبقى
     assert "▫️" in await _say(env, CREATOR, "الحالة")

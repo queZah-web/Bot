@@ -102,6 +102,8 @@ LOCKS: tuple[Lock, ...] = (
     Lock("long", "الكلايش", "📜", ("الكليشه", "الكلايش الطويله", "الرسائل الطويله"), "lock_long", "content"),
     Lock("persian", "الإيرانية", "🇮🇷", ("الايرانيه", "الفارسيه", "الفارسي"), "lock_persian", "content"),
     Lock("porn", "الإباحي", "🔞", ("الاباحي", "الاباحيه"), "lock_porn", "content"),
+    Lock("gore", "العنف", "🩸", ("القتل", "التعذيب", "الدموي", "العنف والقتل", "مشاهد العنف"), "lock_gore", "content",
+         in_all=False),      # يشتغل ويه «تفعيل فحص الصور» بس (systems/scan.py)
     Lock("userbot", "جمثون", "🤖", ("اليوزربوت", "السورسات", "الجمثون"), "lock_userbot", "content"),
     Lock("ads", "الإعلانات", "📢", ("الاعلانات", "الاعلان", "السبام", "الدعايات"), "lock_ads", "content",
          in_all=False),
@@ -410,7 +412,9 @@ async def on_edited(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     svc = get_services(context)
     if await swear.check(context, svc, msg, chat, user):
         return
-    await check(context, svc, msg, chat, user, edited=True)
+    if not await check(context, svc, msg, chat, user, edited=True):
+        from zhoo.systems import scan
+        await scan.check(context, svc, msg, chat, user)      # صورة تبدلت بعد الإرسال
 
 
 # ── تغيير الأقفال ───────────────────────────────────
@@ -569,6 +573,10 @@ async def cmd_lock(cx: CommandContext) -> None:
                 text += "\n" + T.LOCK_NATIVE_SHARED
         elif lock.key != "chat" and (rights is None or not rights.can_delete_messages):
             text += "\n" + T.LOCK_NEED_RIGHTS
+        if lock.key in ("porn", "gore"):
+            from zhoo.systems import scan
+            if not await scan.enabled(cx.services, cx.chat.id):
+                text += "\n" + T.SCAN_HINT[lock.key]
         await cx.reply(text)
 
 

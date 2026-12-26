@@ -49,6 +49,9 @@ class Settings:
     ai_model: str = "claude-opus-5-5"
     ai_daily_limit: int = 300                                      # حد الطلبات اليومي للبوت كله
 
+    scan_model: str = "claude-haiku-5-5"                           # نموذج فحص الصور (رخيص وسريع)
+    scan_daily_limit: int = 2000                                   # حد فحص الصور اليومي للبوت كله
+
 
 def load_settings(env_file: Path | None = None) -> Settings:
     if env_file is not None:
@@ -81,7 +84,10 @@ def load_settings(env_file: Path | None = None) -> Settings:
         raise ConfigError("PROXY_URL لازم يبدأ بـ http:// أو socks5://")
 
     ai_limit_raw = os.environ.get("ZHOO_AI_DAILY_LIMIT", "").strip()
+    scan_limit_raw = os.environ.get("ZHOO_SCAN_DAILY_LIMIT", "").strip()
     return Settings(
+        scan_model=os.environ.get("ZHOO_SCAN_MODEL", "").strip() or "claude-haiku-5-5",
+        scan_daily_limit=int(scan_limit_raw) if scan_limit_raw.isdigit() else 2000,
         anthropic_key=os.environ.get("ANTHROPIC_API_KEY", "").strip() or None,
         ai_model=os.environ.get("ZHOO_AI_MODEL", "").strip() or "claude-opus-5-5",
         ai_daily_limit=int(ai_limit_raw) if ai_limit_raw.isdigit() else 300,

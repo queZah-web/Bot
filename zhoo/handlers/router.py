@@ -72,11 +72,15 @@ async def on_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None
             from zhoo.systems import botcmds
             if await botcmds.check(context, svc, msg, chat, user):    # أوامر البوتات الثانية (انلاين)
                 return
+            from zhoo.systems import scan
+            await scan.check(context, svc, msg, chat, user)            # الإباحي والعنف بالصور والفيديو (بالخلفية)
             await suspect.check(context, svc, msg, chat, user)         # مميز مشكوك فيه: صوره تنمسح بعد شوية
     elif in_group and msg.sender_chat is not None and msg.sender_chat.id != chat.id and not msg.is_automatic_forward:
         # عضو يكتب باسم قناة: «قفل القنوات» (وأقفال المحتوى) تشمله، لأن الرتب والعقوبات ما توصله
         if await locks.check(context, svc, msg, chat, user):
             return
+        from zhoo.systems import scan
+        await scan.check(context, svc, msg, chat, user)
 
     # ٢) التحليل
     text = msg.text

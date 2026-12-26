@@ -19,6 +19,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from telegram.error import TelegramError
 
+from zhoo.core import ffmpeg
 from zhoo.core import texts as T
 from zhoo.core.commands import registry
 from zhoo.core.context import CommandContext, Services
@@ -107,7 +108,7 @@ def _format(site: str) -> str:
     if site in AUDIO_ONLY:
         return "bestaudio/best"
     ready = "b[ext=mp4][vcodec^=h264][filesize<?48M]/b[ext=mp4][vcodec^=avc1][filesize<?48M]/b[ext=mp4][filesize<?48M]"
-    if shutil.which("ffmpeg"):
+    if ffmpeg.path():
         return (f"bv[vcodec^=avc1][height<=720][filesize<38M]+ba[ext=m4a][filesize<10M]/{ready}/"
                 "bv[ext=mp4][height<=720][filesize<?38M]+ba[ext=m4a][filesize<?10M]/b")
     return f"{ready}/b"
@@ -121,6 +122,8 @@ def _download_sync(url: str, folder: Path, proxy: str | None, site: str) -> tupl
         "max_filesize": yt.MAX_BYTES,
         "merge_output_format": "mp4",
     }
+    if ffmpeg.path():
+        opts["ffmpeg_location"] = ffmpeg.path()
     limit = LIMITS.get(site, DEFAULT_LIMIT)
     with yt_dlp.YoutubeDL(opts) as ydl:
         info = ydl.extract_info(url, download=False)
@@ -141,9 +144,9 @@ def _download_sync(url: str, folder: Path, proxy: str | None, site: str) -> tupl
 
 def _audio_sync(video: Path | None, url: str, folder: Path, proxy: str | None, site: str) -> Path | None:
     """صوت المقطع كملف، أو None إذا المقطع بلا صوت أو ما نگدر نفصله."""
-    if video is not None and shutil.which("ffmpeg"):
+    if video is not None and ffmpeg.path():
         out = folder / "sound.mp3"
-        done = subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-i", str(video), "-vn",
+        done = subprocess.run([ffmpeg.path(), "-nostdin", "-loglevel", "error", "-y", "-i", str(video), "-vn",
                                "-c:a", "libmp3lame", "-b:a", "128k", str(out)],
                               capture_output=True, timeout=300, check=False)
         ok = done.returncode == 0 and out.exists() and 0 < out.stat().st_size <= yt.MAX_BYTES
