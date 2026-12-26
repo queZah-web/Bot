@@ -450,6 +450,17 @@ async def set_mode(svc: Services, bot, chat_id: int, key: str, mode: str | None,
     return "ok"
 
 
+_STRENGTH = {"delete": 1, "warn": 2, "mute": 3, "restrict": 3, "kick": 4, "native": 5}
+
+
+async def strengthen(svc: Services, bot, chat_id: int, key: str, mode: str, by: int) -> str:
+    """مثل set_mode، بس ما يضعّف قفل موجود أقوى من المطلوب أو مثله."""
+    current = await get_mode(svc, chat_id, key)
+    if current and _STRENGTH[current] >= _STRENGTH[mode]:
+        return "same"
+    return await set_mode(svc, bot, chat_id, key, mode, by)
+
+
 async def _permissions_after(svc: Services, bot, chat_id: int, key: str, mode: str | None) -> ChatPermissions:
     """صلاحيات المجموعة بعد التغيير: نغيّر بس الصلاحية الخاصة بهذا القفل، والباقي يبقى مثل ما هو."""
     if key == "chat":

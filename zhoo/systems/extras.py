@@ -253,7 +253,7 @@ MONTHS = ("كانون الثاني", "شباط", "آذار", "نيسان", "أي
           "تشرين الأول", "تشرين الثاني", "كانون الأول")
 
 
-@registry.command("time", ("الوقت", "الساعه", "الساعة", "شكد الساعه"), section=S_GROUP,
+@registry.command("time", ("الوقت", "الساعه", "الساعة", "شكد الساعه"), section="tools",
                   description="الساعة هسه بتوقيت بغداد", where="any", order=60)
 async def cmd_time(cx: CommandContext) -> None:
     now = datetime.now(BAGHDAD)
@@ -261,7 +261,7 @@ async def cmd_time(cx: CommandContext) -> None:
     await cx.reply(T.TIME_TEXT.format(time=f"{hour}:{now.minute:02d} {'ص' if now.hour < 12 else 'م'}"))
 
 
-@registry.command("date", ("التاريخ", "تاريخ اليوم"), section=S_GROUP, description="تاريخ اليوم", where="any",
+@registry.command("date", ("التاريخ", "تاريخ اليوم"), section="tools", description="تاريخ اليوم", where="any",
                   order=61)
 async def cmd_date(cx: CommandContext) -> None:
     await cx.reply(date_text(datetime.now(BAGHDAD).date()))
@@ -323,7 +323,7 @@ def safe_calc(expr: str) -> float | None:
         return None
 
 
-@registry.command("calc", ("احسب", "حاسبه", "حاسبة"), section=S_GROUP, args="text", usage="العملية",
+@registry.command("calc", ("احسب", "حاسبه", "حاسبة"), section="tools", args="text", usage="العملية",
                   description="حاسبة: احسب (5 + 3) × 2", where="any", order=62)
 async def cmd_calc(cx: CommandContext) -> None:
     result = safe_calc(cx.raw_args)
@@ -336,7 +336,7 @@ async def cmd_calc(cx: CommandContext) -> None:
 
 
 # ── الأذكار ────────────────────────────────────────
-@registry.command("azkar_now", ("ذكر", "اذكار", "أذكار"), section=S_GROUP, description="ذكر من الأذكار 📿", order=63)
+@registry.command("azkar_now", ("ذكر", "اذكار", "أذكار"), section="tools", description="ذكر من الأذكار 📿", order=63)
 async def cmd_azkar(cx: CommandContext) -> None:
     await cx.reply(f"{T.AZKAR_TITLE}\n{T.LINE}\n{random.choice(bank.AZKAR)}")
 

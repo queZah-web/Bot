@@ -310,7 +310,7 @@ def units_text(raw: str) -> str:
     return text
 
 
-@registry.command("units", ("تحويل وحدات", "تحويل وحدة", "حول وحدة", "كم يساوي"), section="group", args="text",
+@registry.command("units", ("تحويل وحدات", "تحويل وحدة", "حول وحدة", "كم يساوي"), section="tools", args="text",
                   usage="الرقم + الوحدة + الوحدة الثانية",
                   description="تحويل الطول والوزن والحرارة والمساحة والسرعة… بدقة 📏", where="any", order=63)
 async def cmd_units(cx: CommandContext) -> None:
@@ -431,7 +431,7 @@ def from_roman(s: str) -> int | None:
     return total if 1 <= total <= 3999 and to_roman(total) == s else None
 
 
-@registry.command("roman", ("روماني", "رقم روماني", "ارقام رومانية", "الأرقام الرومانية"), section="group", args="text",
+@registry.command("roman", ("روماني", "رقم روماني", "ارقام رومانية", "الأرقام الرومانية"), section="tools", args="text",
                   usage="رقم أو رقم روماني", description="تحويل الأرقام للروماني وبالعكس 🏛", where="any", order=64)
 async def cmd_roman(cx: CommandContext) -> None:
     raw = (cx.raw_args or "").strip().translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")).replace(",", "")

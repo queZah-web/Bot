@@ -1,7 +1,8 @@
 """الأقسام والأزرار التفاعلية.
 
 صيغة بيانات الأزرار (أقل من 64 بايت):
-  h:<uid>:<section>   قائمة الأوامر (uid = صاحب القائمة، ما أحد غيره يكدر يضغط)
+  h:<uid>:<section>   قسم أوامر (uid = صاحب القائمة، ما أحد غيره يكدر يضغط)
+  h:<uid>:@<hub>      باب بالقائمة الرئيسية (بيه أكثر من قسم)
   o:<action>          مركز المالك (للمطور فقط)
   s:<action>          شاشة البداية بالخاص
 """
@@ -40,6 +41,8 @@ SECTIONS: tuple[Section, ...] = (
     Section("protect", "الحماية", "🛡"),
     Section("locks", "القفل والفتح", "🔒"),
     Section("group", "إعدادات المجموعة", "⚙️"),
+    Section("download", "التحميل", "🎧"),
+    Section("tools", "الأدوات والوقت", "🧰"),
     Section("welcome", "الترحيب والتوديع", "👋"),
     Section("replies", "الردود والاختصارات", "💬"),
     Section("ai", "الذكاء الاصطناعي", "🧠"),
@@ -53,12 +56,46 @@ SECTIONS: tuple[Section, ...] = (
 SECTION_MAP = {s.key: s for s in SECTIONS}
 
 
+@dataclass(frozen=True)
+class Hub:
+    """باب بالقائمة الرئيسية يجمع أقسام متقاربة، حتى القائمة تبقى قصيرة."""
+    key: str
+    title: str
+    emoji: str
+    sections: tuple[str, ...]
+
+    @property
+    def label(self) -> str:
+        return f"{self.emoji} {self.title}"
+
+
+HUBS: tuple[Hub, ...] = (
+    Hub("staff", "الإدارة", "👥", ("ranks", "punish")),
+    Hub("guard", "الحماية", "🛡", ("protect", "locks")),
+    Hub("chat", "المجموعة", "⚙️", ("group", "welcome", "replies")),
+    Hub("media", "التحميل", "🎧", ("download",)),
+    Hub("play", "الألعاب", "🎮", ("games", "levels")),
+    Hub("money", "الاقتصاد والكون", "💰", ("economy", "space")),
+    Hub("me", "ملفي والتفاعل", "🤝", ("general", "social")),
+    Hub("smart", "الأدوات والذكاء", "🧰", ("tools", "ai")),
+    Hub("dev", "المطور", "💎", ("dev",)),
+)
+HUB_MAP = {h.key: h for h in HUBS}
+HUB_OF = {s: h for h in HUBS for s in h.sections}
+
+
+def hub_rank(hub: Hub) -> Rank:
+    return min(SECTION_MAP[s].min_rank for s in hub.sections)
+
+
 def _rows(buttons: list[B], per_row: int = 2) -> list[list[B]]:
     return [buttons[i:i + per_row] for i in range(0, len(buttons), per_row)]
 
 
 def help_main_keyboard(uid: int, rank: Rank, *, private: bool = False) -> InlineKeyboardMarkup:
-    buttons = [B(s.label, callback_data=f"h:{uid}:{s.key}") for s in SECTIONS if rank >= s.min_rank]
+    # الباب اللي بيه قسم واحد يفتح القسم مباشرة
+    buttons = [B(h.label, callback_data=f"h:{uid}:{h.sections[0] if len(h.sections) == 1 else '@' + h.key}")
+               for h in HUBS if rank >= hub_rank(h)]
     rows = _rows(buttons)
     if private:
         rows.append([B(T.BTN_HOME, callback_data="s:home")])
@@ -67,9 +104,18 @@ def help_main_keyboard(uid: int, rank: Rank, *, private: bool = False) -> Inline
     return InlineKeyboardMarkup(rows)
 
 
-def section_keyboard(uid: int) -> InlineKeyboardMarkup:
+def hub_keyboard(uid: int, hub: Hub, rank: Rank) -> InlineKeyboardMarkup:
+    rows = _rows([B(SECTION_MAP[s].label, callback_data=f"h:{uid}:{s}") for s in hub.sections
+                  if rank >= SECTION_MAP[s].min_rank])
+    rows.append([B(T.BTN_BACK, callback_data=f"h:{uid}:main"), B(T.BTN_CLOSE, callback_data=f"h:{uid}:close")])
+    return InlineKeyboardMarkup(rows)
+
+
+def section_keyboard(uid: int, section: str) -> InlineKeyboardMarkup:
+    hub = HUB_OF[section]
+    back = "main" if len(hub.sections) == 1 else f"@{hub.key}"
     return InlineKeyboardMarkup([[
-        B(T.BTN_BACK, callback_data=f"h:{uid}:main"),
+        B(T.BTN_BACK, callback_data=f"h:{uid}:{back}"),
         B(T.BTN_CLOSE, callback_data=f"h:{uid}:close"),
     ]])
 
@@ -88,18 +134,29 @@ def _can(cmd: Command, rank: Rank, private: bool) -> bool:
     return private or rank >= cmd.min_rank
 
 
-def help_overview(registry: CommandRegistry, rank: Rank, *, private: bool = False) -> str:
-    """القائمة الرئيسية: كل قسم بعنوان 『 』 وأهم أوامره مفصولة بـ |"""
-    from zhoo.data.help_layout import HIGHLIGHTS
+def _highlight_blocks(registry: CommandRegistry, rank: Rank, private: bool,
+                      items: list[tuple[str, list[str]]]) -> str:
     blocks = []
-    for s in SECTIONS:
-        if rank < s.min_rank and not (private and s.min_rank < Rank.DEVELOPER):
-            continue
-        names = [c.display_name for c in (registry.get(k) for k in HIGHLIGHTS.get(s.key, ()))
-                 if c is not None and _can(c, rank, private)]
+    for title, keys in items:
+        names = [c.display_name for c in (registry.get(k) for k in keys) if c is not None and _can(c, rank, private)]
         if names:
-            blocks.append(T.HELP_BLOCK.format(title=f"{s.emoji} {s.title}", cmds=" | ".join(names)))
-    return T.HELP_OVERVIEW.format(rank=T.rank_text(rank), blocks="\n\n".join(blocks))
+            blocks.append(T.HELP_BLOCK.format(title=title, cmds=" | ".join(names)))
+    return "\n\n".join(blocks)
+
+
+def help_overview(registry: CommandRegistry, rank: Rank, *, private: bool = False) -> str:
+    """القائمة الرئيسية: كل باب بعنوان 『 』 وأهم أوامره مفصولة بـ |"""
+    from zhoo.data.help_layout import HUB_HIGHLIGHTS
+    items = [(h.label, HUB_HIGHLIGHTS[h.key]) for h in HUBS if rank >= hub_rank(h)]
+    return T.HELP_OVERVIEW.format(rank=T.rank_text(rank), blocks=_highlight_blocks(registry, rank, private, items))
+
+
+def hub_text(hub: Hub, registry: CommandRegistry, rank: Rank, *, private: bool = False) -> str:
+    """صفحة الباب: أقسامه وأهم أوامر كل قسم."""
+    from zhoo.data.help_layout import HIGHLIGHTS
+    items = [(SECTION_MAP[s].label, HIGHLIGHTS.get(s, [])) for s in hub.sections if rank >= SECTION_MAP[s].min_rank]
+    body = _highlight_blocks(registry, rank, private, items) or T.NO_COMMANDS_FOR_RANK
+    return T.HELP_HUB.format(title=hub.title, emoji=hub.emoji, blocks=body)
 
 
 def section_text(section: Section, registry: CommandRegistry, rank: Rank, *, private: bool) -> str:
@@ -125,7 +182,8 @@ def section_text(section: Section, registry: CommandRegistry, rank: Rank, *, pri
         text = T.HELP_SECTION_HEAD.format(title=section.title, emoji=section.emoji) + "\n\n" + body
         if locked:
             text += "\n\n" + T.HELP_LOCKED_HINT.strip().replace(f"{T.LINE}\n", "").format(count=locked)
-        extra = {"punish": T.HELP_DURATION_HINT, "locks": T.HELP_LOCK_MODES_SHORT}.get(section.key, "")
+        extra = {"punish": T.HELP_DURATION_HINT, "locks": T.HELP_LOCK_MODES_SHORT,
+                 "download": T.HELP_DOWNLOAD_HINT}.get(section.key, "")
         return text + extra + T.HELP_FOOTER
     return _section_text_old(section, registry, rank, private=private)
 

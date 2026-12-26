@@ -296,7 +296,7 @@ def next_birthday(born: date, today: date) -> int:
     return 0
 
 
-@registry.command("age", ("عمري", "احسب عمري", "كم عمري"), section=S_GROUP, args="text", usage="تاريخ الميلاد",
+@registry.command("age", ("عمري", "احسب عمري", "كم عمري"), section="tools", args="text", usage="تاريخ الميلاد",
                   description="يحسب عمرك بالسنين والشهور والأيام، وكم باقي على عيد ميلادك 🎂", where="any", order=63)
 async def cmd_age(cx: CommandContext) -> None:
     born = parse_date(cx.raw_args)
@@ -311,7 +311,7 @@ async def cmd_age(cx: CommandContext) -> None:
 
 
 # ── أدوات النص ──────────────────────────────────────
-@registry.command("reverse", ("اقلب", "اقلب الكلام", "عكس الكلام"), section=S_GROUP, args="text", usage="النص",
+@registry.command("reverse", ("اقلب", "اقلب الكلام", "عكس الكلام"), section="tools", args="text", usage="النص",
                   description="يقلب الكلام من الآخر للأول 🔄", where="any", order=64)
 async def cmd_reverse(cx: CommandContext) -> None:
     text = cx.raw_args.strip()
@@ -321,7 +321,7 @@ async def cmd_reverse(cx: CommandContext) -> None:
     await cx.reply(f"🔄 <code>{esc(text[::-1][:500])}</code>")
 
 
-@registry.command("count_chars", ("عد الحروف", "كم حرف", "عدد الحروف"), section=S_GROUP, args="text", usage="النص",
+@registry.command("count_chars", ("عد الحروف", "كم حرف", "عدد الحروف"), section="tools", args="text", usage="النص",
                   description="يعد الحروف والكلمات بالنص 🔢", where="any", order=65)
 async def cmd_count(cx: CommandContext) -> None:
     text = cx.raw_args.strip()

@@ -48,7 +48,7 @@ async def test_search_shows_buttons(env, monkeypatch):
     _setup(monkeypatch)
     await svc.groups.upsert(GROUP, "g", None)
     assert "مثال" in await say(env, ALI, "يوت")
-    await say(env, ALI, "يوت زيارة عاشوراء")
+    await say(env, ALI, "بحث زيارة عاشوراء")
     assert any("دا أدور" in t for t in bot.sent)
     entry = next(iter(svc.yt_results.values()))
     assert entry[0] == ALI and "aaaaaaaaaaa" in entry[1]
@@ -115,3 +115,26 @@ async def test_feature_toggle(env, monkeypatch):
 
 def test_clock():
     assert youtube.clock(65) == "1:05" and youtube.clock(3725) == "1:02:05"
+
+
+async def test_direct_audio(env, monkeypatch):
+    svc, bot, _ = env
+    _setup(monkeypatch)
+    await svc.groups.upsert(GROUP, "g", None)
+    monkeypatch.setattr(youtube, "search_impl", lambda q, p: [FAKE[1], FAKE[0]])   # الأول أطول من الحد
+    await say(env, ALI, "يوت زيارة عاشوراء")
+    assert downloads == ["aaaaaaaaaaa"] and [c for c in bot.calls if c[0] == "audio"]
+    assert not svc.yt_results and GROUP not in svc.yt_busy
+    youtube._user_limiter._hits.clear()
+    monkeypatch.setattr(youtube, "search_impl", lambda q, p: [FAKE[1]])
+    await say(env, ALI, "يوت شي طويل")
+    assert downloads == ["aaaaaaaaaaa"]                                            # كله طويل: ما ينزّل شي
+
+
+async def test_direct_audio_in_private(env, monkeypatch):
+    _setup(monkeypatch)
+    svc, bot, ctx = env
+    from tests.test_flow import make_update
+    from zhoo.handlers import router
+    await router.on_message(make_update(bot, ALI, "يوت زيارة عاشوراء", chat_type="private"), ctx)
+    assert [c for c in bot.calls if c[0] == "audio"][-1][1] == ALI

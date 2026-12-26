@@ -1,7 +1,8 @@
 """«الاعداد السريع»: قائمة فحص للمجموعة + زر واحد يطبّق الإعدادات الموصى بها.
 
 يسهّل البداية: المالك يشوف شنو ناقص (صلاحيات زهو، الحماية، قفل السب، الترحيب، القوانين، الرابط)
-وبضغطة وحدة: حماية متوسطة + قفل السب بالإنذار + تشغيل الترحيب.
+وبضغطة وحدة: حماية متوسطة + قفل السب بالإنذار + الأقفال الأساسية + صد الهجوم + الترحيب.
+الزر يقوّي بس: أي شي مضبوط أقوى من الموصى به يبقى مثل ما هو.
 """
 from __future__ import annotations
 
@@ -16,10 +17,15 @@ from zhoo.core.ranks import Rank
 S = "group"
 EDIT_RANK = Rank.MANAGER
 RECOMMENDED = {"guard": "medium", "swear": "warn"}
+# أقفال ما تضايق العضو العادي (الدرع «حماية مجموعتي» أقوى منها)
+CORE_LOCKS: tuple[tuple[str, str], ...] = (
+    ("ads", "delete"), ("porn", "mute"), ("userbot", "delete"), ("channels", "delete"), ("edit_media", "delete"),
+    ("bots", "kick"),
+)
 
 
 async def checklist(svc: Services, bot, chat_id: int, uid: int) -> tuple[str, InlineKeyboardMarkup]:
-    from zhoo.systems import protect, swear
+    from zhoo.systems import locks, protect, swear
     ok, bad = "✅", "⚠️"
     rights = await svc.perms.bot_rights(bot, chat_id)
     if rights is None:
@@ -29,7 +35,11 @@ async def checklist(svc: Services, bot, chat_id: int, uid: int) -> tuple[str, In
         bot_line = T.QS_BOT.format(mark=bad if lacking else ok,
                                    state=T.GROUP_RIGHTS_MISSING.format(names="، ".join(lacking))
                                    if lacking else T.GROUP_RIGHTS_FULL)
-    lvl = protect.current_level(await protect.guards_state(svc, chat_id))
+    guards = await protect.guards_state(svc, chat_id)
+    lvl = protect.current_level(guards)
+    guard_ok = all(guards[k] for k, on in protect.LEVELS[RECOMMENDED["guard"]].items() if on)
+    locked = [bool(await locks.get_mode(svc, chat_id, key)) for key, _ in CORE_LOCKS]
+    raid = await svc.group_settings.get(chat_id, "raid_guard") != "0"
     mode = await swear.get_mode(svc, chat_id)
     g = svc.group_settings
     welcome = await g.get(chat_id, "welcome_on") == "1"
@@ -37,9 +47,11 @@ async def checklist(svc: Services, bot, chat_id: int, uid: int) -> tuple[str, In
     link = bool(await g.get(chat_id, "invite_link"))
     lines = [
         bot_line,
-        T.QS_GUARD.format(mark=ok if lvl in ("medium", "strict") else bad,
+        T.QS_GUARD.format(mark=ok if guard_ok else bad,
                           state=T.GUARD_LEVELS[lvl] if lvl else T.GUARD_CUSTOM),
         T.QS_SWEAR.format(mark=ok if mode != "off" else bad, state=T.SWEAR_MODES[mode]),
+        T.QS_LOCKS.format(mark=ok if all(locked) else bad, on=sum(locked), total=len(locked)),
+        T.QS_RAID.format(mark=ok if raid else bad, state=T.QS_ON if raid else T.QS_OFF),
         T.QS_WELCOME.format(mark=ok if welcome else bad, state=T.QS_ON if welcome else T.QS_OFF),
         T.QS_RULES.format(mark=ok if rules else bad, state=T.QS_SET if rules else T.QS_UNSET),
         T.QS_LINK.format(mark=ok if link else bad, state=T.QS_SET if link else T.QS_UNSET),
@@ -52,10 +64,18 @@ async def checklist(svc: Services, bot, chat_id: int, uid: int) -> tuple[str, In
     return text, kb
 
 
-async def apply_recommended(svc: Services, chat_id: int, by: int) -> None:
-    from zhoo.systems import protect, swear
-    await protect._apply_level(svc, chat_id, RECOMMENDED["guard"], by)
-    await swear.set_mode(svc, chat_id, RECOMMENDED["swear"], by)
+async def apply_recommended(svc: Services, bot, chat_id: int, by: int) -> None:
+    from zhoo.systems import locks, protect, swear
+    state = await protect.guards_state(svc, chat_id)
+    for key, on in protect.LEVELS[RECOMMENDED["guard"]].items():
+        if on and not state[key]:
+            await svc.group_settings.set(chat_id, f"guard_{key}", "1", by)
+    if await swear.get_mode(svc, chat_id) == "off":
+        await swear.set_mode(svc, chat_id, RECOMMENDED["swear"], by)
+    for key, mode in CORE_LOCKS:
+        await locks.strengthen(svc, bot, chat_id, key, mode, by)
+    if await svc.group_settings.get(chat_id, "raid_guard") == "0":
+        await svc.group_settings.set(chat_id, "raid_guard", "1", by)
     await svc.group_settings.set(chat_id, "welcome_on", "1", by)
     await svc.audit.log("quick_setup", chat_id=chat_id, actor_id=by)
 
@@ -84,7 +104,7 @@ async def on_button(q, msg: Message, svc: Services, bot, uid_raw: str, action: s
     if await svc.perms.rank_of(bot, msg.chat.id, q.from_user.id) < EDIT_RANK:
         await q.answer(T.SETTINGS_NEED_MANAGER, show_alert=True)
         return
-    await apply_recommended(svc, msg.chat.id, q.from_user.id)
+    await apply_recommended(svc, bot, msg.chat.id, q.from_user.id)
     await q.answer(T.QS_APPLIED, show_alert=True)
     text, kb = await checklist(svc, bot, msg.chat.id, q.from_user.id)
     try:

@@ -1,4 +1,5 @@
-"""يوتيوب كصوت: «يوت زيارة عاشوراء» ← 5 نتائج بالأزرار ← تختار ← يوصلك ملف صوت.
+"""يوتيوب كصوت: «يوت زيارة عاشوراء» ← يوصلك الصوت مباشرة (أول نتيجة تناسب الحدود).
+«بحث زيارة عاشوراء» ← 5 نتائج بالأزرار تختار منها. والروابط بـ media.py.
 
 - إذا ffmpeg موجود: يتحول mp3. إذا لا (مثل Pydroid): m4a، وتيليجرام يشغّله صوت عادي.
 - الحدود: ساعة وحدة، و50 ميگا (حد تيليجرام للبوتات).
@@ -25,7 +26,7 @@ from zhoo.core.ratelimit import RateLimiter
 from zhoo.database.db import now
 
 log = logging.getLogger(__name__)
-S = "group"
+S = "download"
 
 MAX_DURATION = 60 * 60
 MAX_BYTES = 49 * 1024 * 1024
@@ -110,30 +111,77 @@ search_impl = _search_sync
 download_impl = _download_sync
 
 
-# ── الأمر ───────────────────────────────────────────
-@registry.command("youtube", ("يوت", "يوتيوب", "بحث يوتيوب", "بحث"), section=S, args="text", usage="اللي تدور عليه",
-                  description="يدور بيوتيوب ويدزلك صوت (mp3)", order=70)
-async def cmd_youtube(cx: CommandContext) -> None:
-    query = " ".join(cx.raw_args.split())[:100]
+# ── الأوامر ─────────────────────────────────────────
+async def _search(cx: CommandContext, query: str) -> tuple[Message, list[dict]] | None:
+    """الفحوصات والبحث. يرجع (رسالة الحالة، النتائج) أو None إذا انتهى الموضوع برد."""
     if not query:
         await cx.reply(T.YT_NEED_QUERY)
-        return
+        return None
     if not available():
         await cx.reply(T.YT_NO_LIB)
-        return
+        return None
+    if cx.chat.id in cx.services.yt_busy:
+        await cx.reply(T.YT_BUSY)
+        return None
     if not _user_limiter.hit(cx.user.id):
         await cx.reply(T.YT_WAIT.format(left=f"{USER_COOLDOWN} ثانية"))
-        return
+        return None
     status = await cx.reply(T.YT_SEARCHING.format(query=esc(query)))
     try:
         results = await asyncio.wait_for(asyncio.to_thread(search_impl, query, cx.services.settings.proxy_url), 40)
     except Exception as e:  # noqa: BLE001 — أي خطأ شبكة/حجب
         log.info("فشل بحث يوتيوب: %s", e)
         await _edit(status, T.YT_FAILED)
-        return
+        return None
     if not results:
         await _edit(status, T.YT_NONE)
+        return None
+    return status, results
+
+
+async def _link_instead(cx: CommandContext) -> bool:
+    """«يوت <رابط>»: فيديو وصوت بدل البحث."""
+    from zhoo.systems import media
+    if cx.args and media.site_of(cx.args[0]):
+        await media.run_link(cx, cx.args[0])
+        return True
+    return False
+
+
+def _query(cx: CommandContext) -> str:
+    return " ".join(cx.raw_args.split())[:100]
+
+
+@registry.command("youtube", ("يوت", "يوتيوب"), section=S, args="text", usage="اسم أو رابط", where="any",
+                  description="اسم ← يدزلك الصوت مباشرة ، رابط ← الفيديو والصوت", order=70)
+async def cmd_youtube(cx: CommandContext) -> None:
+    if await _link_instead(cx):
         return
+    found = await _search(cx, _query(cx))
+    if found is None:
+        return
+    status, results = found
+    best = next((r for r in results if not r.get("live") and (r.get("duration") or 0) <= MAX_DURATION), None)
+    if best is None:
+        await _edit(status, T.YT_ALL_LONG)
+        return
+    if cx.chat.id in cx.services.yt_busy:      # بدأ تحميل ثاني أثناء البحث
+        await _edit(status, T.YT_BUSY)
+        return
+    await _edit(status, T.YT_DOWNLOADING.format(title=esc(best["title"])))
+    await deliver(cx.bot, cx.services, status, cx.user, best, chat_id=cx.chat.id)
+
+
+@registry.command("youtube_list", ("بحث", "بحث يوتيوب"), section=S, args="text", usage="اللي تدور عليه", where="any",
+                  description="5 نتائج من يوتيوب تختار منها، ويدزلك الصوت", order=71)
+async def cmd_youtube_list(cx: CommandContext) -> None:
+    if await _link_instead(cx):
+        return
+    query = _query(cx)
+    found = await _search(cx, query)
+    if found is None:
+        return
+    status, results = found
     uid = cx.user.id
     cx.services.yt_results[(cx.chat.id, status.message_id)] = (uid, {r["id"]: r for r in results}, time.time())
     buttons = [[InlineKeyboardButton(f"🎵 {r['title'][:45]} ⋅ {clock(r['duration'])}",
@@ -174,14 +222,15 @@ async def on_button(q, msg: Message, svc: Services, bot, uid_raw: str, video_id:
     await deliver(bot, svc, msg, q.from_user, info)
 
 
-async def deliver(bot, svc: Services, status: Message, user: User, info: dict) -> None:
-    chat_id, vid = status.chat.id, info["id"]
+async def deliver(bot, svc: Services, status: Message, user: User, info: dict, *, chat_id: int | None = None) -> None:
+    chat_id, vid = chat_id or status.chat.id, info["id"]
+    video_btn = InlineKeyboardMarkup([[InlineKeyboardButton(T.YT_BTN_VIDEO, callback_data=f"yv:{user.id}:{vid}")]])
     caption = T.YT_CAPTION.format(title=esc(info["title"]), channel=esc(info.get("channel") or "YouTube"),
                                   dur=clock(info.get("duration")), mention=mention(user.id, user.full_name))
     cached = await svc.db.fetchone("SELECT file_id FROM yt_cache WHERE video_id = ?", (vid,))
     if cached is not None:
         try:
-            await bot.send_audio(chat_id, cached["file_id"], caption=caption)
+            await bot.send_audio(chat_id, cached["file_id"], caption=caption, reply_markup=video_btn)
             await _delete(status)
             return
         except TelegramError:
@@ -195,7 +244,7 @@ async def deliver(bot, svc: Services, status: Message, user: User, info: dict) -
                 asyncio.to_thread(download_impl, vid, folder, svc.settings.proxy_url), 600)
         with open(path, "rb") as f:
             sent = await bot.send_audio(
-                chat_id, f, caption=caption, title=(meta.get("title") or info["title"])[:64],
+                chat_id, f, caption=caption, reply_markup=video_btn, title=(meta.get("title") or info["title"])[:64],
                 performer=(meta.get("uploader") or info.get("channel") or "")[:64],
                 duration=int(meta.get("duration") or info.get("duration") or 0),
                 filename=f"{(meta.get('title') or info['title'])[:60]}{path.suffix}")

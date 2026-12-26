@@ -30,7 +30,8 @@ async def apply_shield(svc: Services, bot, chat_id: int, by: int, on: bool) -> l
     done: list[str] = []
     for key, mode in SHIELD_LOCKS:
         lock = locks.LOCK_MAP[key]
-        result = await locks.set_mode(svc, bot, chat_id, key, mode if on else None, by)
+        result = (await locks.strengthen(svc, bot, chat_id, key, mode, by) if on
+                  else await locks.set_mode(svc, bot, chat_id, key, None, by))
         if result == "ok":
             done.append(f"{lock.emoji} {lock.name}")
     for key in SHIELD_GUARDS:

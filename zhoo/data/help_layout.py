@@ -1,7 +1,7 @@
 """ترتيب قائمة الأوامر: كل قسم ← مجموعات 『 』 ← مفاتيح الأوامر.
 
 - الأمر اللي ما إله مكان هنا يطلع تلقائياً بـ 『 أخرى 』 (فما يضيع أي أمر جديد).
-- HIGHLIGHTS: الأوامر اللي تطلع بالقائمة الرئيسية لكل قسم.
+- HUB_HIGHLIGHTS: أوامر القائمة الرئيسية ، HIGHLIGHTS: أوامر صفحة الباب.
 """
 from __future__ import annotations
 
@@ -63,9 +63,16 @@ LAYOUT: dict[str, list[tuple[str, list[str]]]] = {
         ("حالة زهو", ["bot_pause", "bot_resume", "bot_disable", "bot_enable", "greet_off", "greet_on"]),
         ("قناة السجل", ["log_set", "log_show", "log_clear"]),
         ("تنبيهات الإدارة", ["staff_alerts_on", "staff_alerts_off"]),
-        ("أدوات", ["mention_all", "mention_stop", "calc", "units", "roman", "age", "reverse", "count_chars", "azkar_now", "kickme"]),
+        ("المنشن والمغادرة", ["mention_all", "mention_stop", "kickme"]),
+    ],
+    "download": [
+        ("البحث", ["youtube", "youtube_list"]),
+        ("بالرابط", ["tiktok", "soundcloud"]),
+    ],
+    "tools": [
         ("الوقت", ["time", "date", "world_time", "world_clock", "countdown"]),
-        ("التحميل", ["youtube", "tiktok", "soundcloud"]),
+        ("الحساب والتحويل", ["calc", "units", "roman", "age"]),
+        ("النصوص والأذكار", ["reverse", "count_chars", "azkar_now"]),
     ],
     "welcome": [
         ("الترحيب", ["welcome_status", "welcome_set", "welcome_on", "welcome_off", "welcome_reset", "welcome_img_on", "welcome_img_off", "welcome_autodel_on", "welcome_autodel_now", "welcome_autodel_off"]),
@@ -156,14 +163,29 @@ LAYOUT: dict[str, list[tuple[str, list[str]]]] = {
     ],
 }
 
-# القائمة الرئيسية: أهم أوامر كل قسم
+# القائمة الرئيسية: أهم أوامر كل باب (الأبواب نفسها بـ keyboards/menus.py:HUBS)
+HUB_HIGHLIGHTS: dict[str, list[str]] = {
+    "staff": ["ban", "mute", "warn", "purge", "promote_vip", "demote", "staff"],
+    "guard": ["shield_on", "guard_panel", "lock_one", "unlock_one", "swear_lock", "locks_panel"],
+    "chat": ["quick_setup", "settings", "status_panel", "rules", "welcome_set", "reply_add"],
+    "media": ["youtube", "youtube_list", "tiktok", "soundcloud"],
+    "play": ["games_menu", "roulette", "xo", "would_you", "my_level", "board_all"],
+    "money": ["bank_menu", "wallet", "daily", "market", "jobs", "space_menu", "item_shop"],
+    "me": ["id", "my_rank", "profile", "top_active", "gift", "whisper", "remind"],
+    "smart": ["ai_ask", "ai_summary", "world_time", "calc", "units"],
+    "dev": ["owner_panel", "broadcast", "backup"],
+}
+
+# صفحة الباب: أهم أوامر كل قسم
 HIGHLIGHTS: dict[str, list[str]] = {
     "general": ["id", "my_rank", "activity", "top_active", "about"],
     "ranks": ["promote_vip", "promote_admin", "promote_manager", "demote", "staff"],
     "punish": ["ban", "kick", "mute", "restrict", "warn", "purge"],
     "protect": ["shield_on", "guard_panel", "raid_on", "night_on", "fed_create"],
     "locks": ["lock_one", "unlock_one", "lock_media", "locks_native", "swear_lock", "locks_panel"],
-    "group": ["status_panel", "settings", "rules", "note_save", "pin", "world_time"],
+    "group": ["status_panel", "settings", "rules", "note_save", "pin", "quick_setup"],
+    "download": ["youtube", "youtube_list", "tiktok", "soundcloud"],
+    "tools": ["world_time", "date", "calc", "units", "countdown"],
     "welcome": ["welcome_set", "goodbye_set"],
     "replies": ["reply_add", "reply_add_special", "alias_add", "noreply_on"],
     "ai": ["ai_ask", "ai_summary"],

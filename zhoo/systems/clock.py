@@ -78,7 +78,7 @@ def _diff_text(diff: float) -> str:
     return (T.CLOCK_AHEAD if diff > 0 else T.CLOCK_BEHIND).format(h=hours)
 
 
-@registry.command("world_time", ("الوقت في", "الوقت ب", "الساعة في", "الساعه في", "كم الساعة في"), section=S,
+@registry.command("world_time", ("الوقت في", "الوقت ب", "الساعة في", "الساعه في", "كم الساعة في"), section="tools",
                   args="text", usage="اسم المدينة أو الدولة", description="الساعة هسه بأي مدينة بالعالم 🌍",
                   where="any", order=66)
 async def cmd_world_time(cx: CommandContext) -> None:
@@ -96,7 +96,7 @@ async def cmd_world_time(cx: CommandContext) -> None:
                                        day=local.day, month=MONTHS[local.month - 1], diff=_diff_text(diff)))
 
 
-@registry.command("world_clock", ("الساعة بالعالم", "الساعه بالعالم", "الوقت بالعالم", "ساعات العالم"), section=S,
+@registry.command("world_clock", ("الساعة بالعالم", "الساعه بالعالم", "الوقت بالعالم", "ساعات العالم"), section="tools",
                   description="الساعة هسه بأشهر مدن العالم 🌍", where="any", order=67)
 async def cmd_world_clock(cx: CommandContext) -> None:
     by_shown = {v[0]: v[1] for v in CITIES.values()}
@@ -133,7 +133,7 @@ def parse_target(raw: str, today: date) -> date | None:
     return parse_date(raw)
 
 
-@registry.command("countdown", ("كم باقي على", "كم باقي", "باقي على", "شكد باقي على", "شكد باقي"), section=S,
+@registry.command("countdown", ("كم باقي على", "كم باقي", "باقي على", "شكد باقي على", "شكد باقي"), section="tools",
                   args="text", usage="التاريخ (يوم-شهر-سنة)", description="كم يوم باقي على أي تاريخ ⏳",
                   where="any", order=68)
 async def cmd_countdown(cx: CommandContext) -> None:

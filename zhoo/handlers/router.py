@@ -101,7 +101,9 @@ async def on_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None
         if in_group and not quiet and msg.sender_chat is None and not user.is_bot and not svc.maintenance:
             await levels.on_message(context, svc, msg, chat, user)       # خبرة الرسائل
             await ai.on_message(svc, msg, chat, user)                    # ذاكرة التلخيص (إذا الذكاء شغّال)
-            from zhoo.systems import notes, suggest
+            from zhoo.systems import media, notes, suggest
+            if await media.maybe_link(update, context, svc, msg, chat, user):   # رابط لحاله ← فيديو وصوت
+                return
             if await notes.maybe_hashtag(svc, msg, chat, user):                 # «#القوانين» ← الملاحظة
                 return
             if await suggest.maybe_suggest(svc, context.bot, msg, chat, user):   # «قصدك: حظر؟»
@@ -111,6 +113,9 @@ async def on_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None
             if await features.enabled(svc, chat.id, "replies") and await replies.maybe_reply(svc, msg, chat, user):
                 return
             await extras.maybe_source_reply(svc, msg, chat)              # ردود زهو (المضافة ثم الأساسية)
+        elif not in_group and not user.is_bot and (not svc.maintenance or svc.perms.is_developer(user.id)):
+            from zhoo.systems import media
+            await media.maybe_link(update, context, svc, msg, chat, user)
         return
     cmd = parsed.command
 

@@ -196,7 +196,8 @@ def build(kind: str, level: str | None, starter: int,
         prompt = T.GAME_PROMPTS["guess"]
         head = T.GAME_HEADER["guess"][0]
     elif kind == "split":
-        word = random.choice([w for w in bank.WORDS if 3 <= len(w) <= 7])
+        word = random.choice([w for w in bank.WORDS if 3 <= len(w) <= 7
+                              and registry.parse(w) is None])     # الكلمة اللي هي أمر («وردة») تشغّل الأمر
         spaced = " ".join(word)
         game = Game(kind, {_norm(spaced)}, spaced, 15, 30, starter)
         prompt = T.GAME_PROMPTS["split"].format(question=esc(word))

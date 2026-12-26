@@ -1066,7 +1066,8 @@ CALC_RESULT = f"{BULLET} <code>{{expr}}</code> = <b>{{result}}</b> 🧮"
 CALC_BAD = f"{BULLET} ما فهمت العملية 🌸 مثال: <code>احسب (5 + 3) × 2</code>"
 
 # ── يوتيوب ─────────────────────────────────────────
-YT_NEED_QUERY = f"{BULLET} اكتب اللي تدور عليه بعد الأمر 🌸 مثال: <code>يوت زيارة عاشوراء</code>"
+YT_NEED_QUERY = (f"{BULLET} اكتب اللي تدور عليه بعد الأمر 🌸 مثال: <code>يوت زيارة عاشوراء</code>\n"
+                 f"{BULLET} وتگدر تحط رابط، وأدزلك الفيديو والصوت 🎬🎧")
 YT_SEARCHING = f"{BULLET} دا أدور على «<b>{{query}}</b>» 🔎"
 YT_RESULTS = (
     title("نَـتَـائِـج الـبَـحْـث", "🎧") + "\n"
@@ -1085,6 +1086,8 @@ YT_BUSY = f"{BULLET} اكو تحميل شغّال هسه بالمجموعة، ا
 YT_WAIT = f"{BULLET} على كيفك 🌸 تگدر تطلب مرة ثانية بعد <b>{{left}}</b>"
 YT_NOT_YOURS = "هاي النتائج لصاحب الطلب بس 🌸 اكتب «يوت» واللي تريده"
 YT_EXPIRED = "هاي النتائج قديمة 🌸 ابحث من جديد"
+YT_BTN_VIDEO = "🎬 أريده فيديو"
+YT_ALL_LONG = f"{BULLET} اللي لگيته كله أطول من ساعة أو بث مباشر 🌸 جرب اسم أدق"
 YT_CAPTION = f"🎧 <b>{{title}}</b>\n{BULLET} {{channel}} ⋅ ⏱ {{dur}}\n{BULLET} طلبها: {{mention}}"
 
 # ── الذكاء الاصطناعي ───────────────────────────────
@@ -1528,7 +1531,12 @@ FSUB_LIST_ITEM = "▫️ <a href=\"{link}\">{title}</a> ⋅ <code>{id}</code>"
 # ── التحميل (تيك توك + ساوند كلاود) ────────────────
 DL_NEED_URL = f"{BULLET} حط الرابط بعد الأمر 🌸 مثال: <code>{{example}}</code>"
 DL_BAD_URL = f"{BULLET} هذا مو رابط {{site}} 🌸"
-DL_SITES = {"tiktok": "تيك توك", "soundcloud": "ساوند كلاود"}
+DL_SITES = {"youtube": "يوتيوب", "tiktok": "تيك توك", "instagram": "انستغرام", "facebook": "فيسبوك", "x": "تويتر",
+            "soundcloud": "ساوند كلاود"}
+DL_LIMIT_LABELS = {"youtube": "ساعة", "soundcloud": "ساعة"}
+DL_LIMIT_DEFAULT = "15 دقيقة"
+DL_VIDEO_TOO_BIG = f"{BULLET} الفيديو أكبر من حد تيليجرام (50 ميگا)، فدزيتلك الصوت بس 🌸"
+DL_NO_AUDIO = f"{BULLET} وصلك الفيديو، بس ما گدرت أطلع صوته لحاله 🌸"
 DL_EXAMPLES = {"tiktok": "تيك https://vm.tiktok.com/...", "soundcloud": "ساوند https://soundcloud.com/..."}
 DL_DOWNLOADING = f"{BULLET} دا أحمّل من {{site}} ⏳ ثواني وتوصلك..."
 DL_TOO_LONG = f"{BULLET} المقطع طويل (<b>{{dur}}</b>)، الحد الأقصى {{limit}} 🌸"
@@ -1749,6 +1757,8 @@ QS_PANEL = (
 QS_BOT = "{mark} صلاحيات زهو: {state}"
 QS_GUARD = "{mark} الحماية: <b>{state}</b>"
 QS_SWEAR = "{mark} قفل السب: <b>{state}</b>"
+QS_LOCKS = "{mark} الأقفال الأساسية: <b>{on} من {total}</b>"
+QS_RAID = "{mark} صد الهجوم: <b>{state}</b>"
 QS_WELCOME = "{mark} الترحيب: <b>{state}</b>"
 QS_RULES = "{mark} القوانين: <b>{state}</b>"
 QS_LINK = "{mark} الرابط: <b>{state}</b>"
@@ -1757,7 +1767,7 @@ QS_OFF = "مطفي"
 QS_SET = "موجود"
 QS_UNSET = "ماكو"
 QS_BTN_APPLY = "⚡ طبّق الإعداد الموصى به"
-QS_APPLIED = "تم ✨ صارت الحماية متوسطة، وقفل السب بالإنذار، والترحيب شغّال"
+QS_APPLIED = "تم ✨ الحماية، قفل السب، الأقفال الأساسية، صد الهجوم، والترحيب كلها شغّالة. واللي جان أقوى بقى مثل ما هو"
 
 
 # ── المميز المشكوك فيه ─────────────────────────────
@@ -2510,9 +2520,14 @@ HELP_OVERVIEW = (
     "رتبتك: {rank}\n\n"
     "{blocks}\n\n"
     f"{HELP_RULE}\n"
-    "👇 اضغط القسم حتى تشوف كل أوامره\n"
+    "👇 هاي أهم الأوامر، والباقي تلگاها بالأزرار\n"
     "💡 لشرح أي أمر: <code>شرح حظر</code>\n"
     "<b>ZHOO BOT</b>"
+)
+HELP_HUB = f"✦ <b>{{title}}</b> {{emoji}}\n\n{{blocks}}\n\n{HELP_RULE}\n👇 اختار القسم حتى تشوف كل أوامره"
+HELP_DOWNLOAD_HINT = (
+    "\n\n『 بدون أمر 』\nدز الرابط لحاله ويوصلك الفيديو والصوت 🎬🎧\n"
+    "يوتيوب | تيك توك | انستغرام | فيسبوك | تويتر | ساوند كلاود (صوت)"
 )
 HELP_SECTION_HEAD = "✦ <b>أوامر {title}</b> {emoji}"
 HELP_FOOTER = (

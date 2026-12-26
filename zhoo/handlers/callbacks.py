@@ -15,7 +15,7 @@ from zhoo.core.fmt import mention
 from zhoo.handlers.views import about_text, help_main_text
 from zhoo.systems import channels, cleanup, quicksetup, ranks, youtube
 from zhoo.systems import botstate, economy, extras, features, feedback, games, group, locks, owner, protect, punish, social
-from zhoo.keyboards.menus import (SECTION_MAP, back_to_start_keyboard, help_main_keyboard,
+from zhoo.keyboards.menus import (HUB_MAP, SECTION_MAP, hub_keyboard, hub_rank, hub_text, back_to_start_keyboard, help_main_keyboard,
                                   section_keyboard, section_text,
                                   start_keyboard)
 
@@ -112,6 +112,9 @@ async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
             await feedback.on_complaint_button(q, msg, svc, bot, parts[1])
         elif kind == "yt" and len(parts) == 3:
             await youtube.on_button(q, msg, svc, bot, parts[1], parts[2])
+        elif kind == "yv" and len(parts) == 3:
+            from zhoo.systems import media
+            await media.on_video_button(q, msg, svc, bot, parts[1], parts[2])
         elif kind == "ft" and len(parts) == 3:
             await features.on_button(q, msg, svc, bot, parts[1], parts[2])
         elif kind == "km" and len(parts) == 3:
@@ -225,6 +228,14 @@ async def _help(q, msg: Message, svc: Services, context, uid_raw: str, section: 
         await _edit(msg, help_main_text(rank, private), help_main_keyboard(uid, rank, private=private))
         return
 
+    if section.startswith("@"):
+        hub = HUB_MAP.get(section[1:])
+        if hub is None or rank < hub_rank(hub):
+            await q.answer(STALE)
+            return
+        await _edit(msg, hub_text(hub, registry, rank, private=private), hub_keyboard(uid, hub, rank))
+        return
+
     sec = SECTION_MAP.get(section)
     if sec is None:
         await q.answer(STALE)
@@ -232,7 +243,7 @@ async def _help(q, msg: Message, svc: Services, context, uid_raw: str, section: 
     if rank < sec.min_rank:
         await q.answer(T.OWNER_ONLY, show_alert=True)
         return
-    await _edit(msg, section_text(sec, registry, rank, private=private), section_keyboard(uid))
+    await _edit(msg, section_text(sec, registry, rank, private=private), section_keyboard(uid, sec.key))
 
 
 async def _start(q, msg: Message, svc: Services, context, action: str) -> None:
