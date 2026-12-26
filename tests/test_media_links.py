@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from zhoo.systems import media, quicksetup, swear, locks, protect, shield
+from zhoo.systems import media, quicksetup, swear, locks, protect, protection, shield
 from zhoo.systems import youtube as yt
 from tests.test_flow import ALI, CREATOR, GROUP, SARA, env, say  # noqa: F401
 
@@ -164,16 +164,16 @@ def test_real_audio_extraction(tmp_path):
 async def test_quick_setup_never_weakens(env):
     svc, bot, _ = env
     await svc.groups.upsert(GROUP, "g", None)
-    await protect._apply_level(svc, GROUP, "strict", CREATOR)
+    await protection.apply(svc, bot, GROUP, "strict", CREATOR)
     await swear.set_mode(svc, GROUP, "ban", CREATOR)
     await locks.set_mode(svc, bot, GROUP, "ads", "kick", CREATOR)
     await quicksetup.apply_recommended(svc, bot, GROUP, CREATOR)
     state = await protect.guards_state(svc, GROUP)
     assert state["captcha"] and state["forward"] and await swear.get_mode(svc, GROUP) == "ban"
     assert await locks.get_mode(svc, GROUP, "ads") == "kick"
-    assert all([await locks.get_mode(svc, GROUP, k) for k, _ in quicksetup.CORE_LOCKS])
+    assert all([await locks.get_mode(svc, GROUP, k) for k in protection.LEVELS["medium"].locks])
     text, _ = await quicksetup.checklist(svc, bot, GROUP, CREATOR)
-    assert "6 من 6" in text
+    assert "7 من 7" in text
 
 
 async def test_shield_keeps_stronger_lock(env):

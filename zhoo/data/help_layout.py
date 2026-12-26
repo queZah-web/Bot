@@ -34,9 +34,8 @@ LAYOUT: dict[str, list[tuple[str, list[str]]]] = {
         ("التنظيف", ["bots_list", "kick_bots", "kick_deleted"]),
     ],
     "protect": [
-        ("الدرع", ["shield_on", "shield_off"]),
+        ("الحماية", ["guard_panel", "guard_level", "shield_on", "shield_off", "guard_log"]),
         ("فحص الصور والفيديو", ["scan_on", "scan_off"]),
-        ("الحماية", ["guard_panel", "guard_level", "guard_log"]),
         ("الروابط", ["allow_link", "deny_link", "list_links"]),
         ("الاشتراك الإجباري", ["fsub_add", "fsub_remove", "fsub_list", "fsub_clear"]),
         ("صد الهجوم", ["raid_on", "raid_off", "raid_end"]),
@@ -167,7 +166,7 @@ LAYOUT: dict[str, list[tuple[str, list[str]]]] = {
 # القائمة الرئيسية: أهم أوامر كل باب (الأبواب نفسها بـ keyboards/menus.py:HUBS)
 HUB_HIGHLIGHTS: dict[str, list[str]] = {
     "staff": ["ban", "mute", "warn", "purge", "promote_vip", "demote", "staff"],
-    "guard": ["shield_on", "scan_on", "guard_panel", "lock_one", "unlock_one", "swear_lock", "locks_panel"],
+    "guard": ["guard_panel", "scan_on", "shield_on", "lock_one", "unlock_one", "swear_lock", "locks_panel"],
     "chat": ["quick_setup", "settings", "status_panel", "rules", "welcome_set", "reply_add"],
     "media": ["youtube", "youtube_list", "tiktok", "soundcloud"],
     "play": ["games_menu", "roulette", "xo", "would_you", "my_level", "board_all"],
@@ -182,7 +181,7 @@ HIGHLIGHTS: dict[str, list[str]] = {
     "general": ["id", "my_rank", "activity", "top_active", "about"],
     "ranks": ["promote_vip", "promote_admin", "promote_manager", "demote", "staff"],
     "punish": ["ban", "kick", "mute", "restrict", "warn", "purge"],
-    "protect": ["shield_on", "scan_on", "guard_panel", "raid_on", "night_on", "fed_create"],
+    "protect": ["guard_panel", "scan_on", "shield_on", "raid_on", "night_on", "fed_create"],
     "locks": ["lock_one", "unlock_one", "lock_media", "locks_native", "swear_lock", "locks_panel"],
     "group": ["status_panel", "settings", "rules", "note_save", "pin", "quick_setup"],
     "download": ["youtube", "youtube_list", "tiktok", "soundcloud"],

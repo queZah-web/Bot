@@ -5,7 +5,7 @@ from telegram import Chat, Message, MessageEntity, Update, User
 
 from zhoo.core import guards
 from zhoo.handlers import router
-from zhoo.systems import locks, protect, shield
+from zhoo.systems import locks, protect, protection, shield
 from tests.test_flow import ALI, CREATOR, GROUP, SARA, _mid, env, say  # noqa: F401
 
 CHAT = Chat(GROUP, Chat.SUPERGROUP, title="g")
@@ -117,7 +117,7 @@ async def test_shield_on_off_and_status(env):
     assert "رتبة" in await _say(env, ALI, "حماية مجموعتي")
     out = await _say(env, CREATOR, "حماية مجموعتي")
     assert "✅" in out and "الإعلانات" in out and "قفل السب" in out
-    for key, mode in shield.SHIELD_LOCKS:
+    for key, mode in protection.LEVELS["strict"].locks.items():
         assert await locks.get_mode(svc, GROUP, key) == mode, key
     assert await svc.group_settings.get(GROUP, "guard_captcha") == "1"
     status = await _say(env, CREATOR, "الحالة")

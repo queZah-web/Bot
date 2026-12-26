@@ -304,7 +304,7 @@ async def cmd_link_del(cx: CommandContext) -> None:
 @registry.command("stats", ("الاحصائيات", "الإحصائيات", "احصائيات"), section="group", min_rank=VIEW_RANK,
                   description="إحصائيات المجموعة الكاملة", order=7)
 async def cmd_stats(cx: CommandContext) -> None:
-    from zhoo.systems import locks, protect
+    from zhoo.systems import locks, protection
     svc = cx.services
     chat_id = cx.chat.id
     await svc.tracker.flush()
@@ -317,8 +317,7 @@ async def cmd_stats(cx: CommandContext) -> None:
     guard24 = await svc.db.fetchval(
         "SELECT COUNT(*) FROM audit_logs WHERE chat_id = ? AND action LIKE 'guard_%' "
         "AND action NOT LIKE 'guard_captcha_ok' AND created_at > ?", (chat_id, now() - 86400), default=0)
-    state = await protect.guards_state(svc, chat_id)
-    lvl = protect.current_level(state)
+    lvl = await protection.level_of(svc, chat_id)
     lock_count = await locks.active_count(svc, chat_id)
     swear24 = await svc.swear_logs.count_since(chat_id, 86400)
     top_rows = await svc.members.top_active(chat_id, 3)
@@ -338,13 +337,13 @@ WARN_ACTION_CYCLE = ("mute", "kick", "ban")
 
 
 async def settings_view(svc: Services, chat: Chat, uid: int) -> tuple[str, InlineKeyboardMarkup]:
-    from zhoo.systems import locks, protect
+    from zhoo.systems import locks, protection
     g = svc.group_settings
     welcome_on = (await g.get(chat.id, "welcome_on")) == "1"
     goodbye_on = (await g.get(chat.id, "goodbye_on")) == "1"
     limit = await g.get(chat.id, "warn_limit")
     action = await g.get(chat.id, "warn_action")
-    lvl = protect.current_level(await protect.guards_state(svc, chat.id))
+    lvl = await protection.level_of(svc, chat.id)
     from zhoo.systems import swear
     lock_count = await locks.active_count(svc, chat.id)
     swear_mode = await swear.get_mode(svc, chat.id)
@@ -397,8 +396,7 @@ async def on_settings_button(q, msg: Message, svc: Services, bot, uid_raw: str, 
     elif action == "locks":
         text, kb = await locks.panel_view(svc, chat.id, uid, back=True)
     elif action == "guard":
-        state = await protect.guards_state(svc, chat.id)
-        text, kb = protect.panel_text(state), protect.panel_keyboard(uid, state, back=True)
+        text, kb = await protect.panel_view(svc, bot, chat.id, uid, back=True)
     else:
         if rank < EDIT_RANK:
             await q.answer(T.SETTINGS_NEED_MANAGER, show_alert=True)
@@ -450,14 +448,14 @@ async def _creator(bot, svc: Services, chat_id: int):
                   min_rank=Rank.ADMIN, description="بطاقة المجموعة: الأعضاء والمنشئ والحماية وصلاحيات زهو",
                   order=3)
 async def cmd_group_info(cx: CommandContext) -> None:
-    from zhoo.systems import botstate, channels, locks, protect, swear
+    from zhoo.systems import botstate, channels, locks, protection, swear
     svc, chat = cx.services, cx.chat
     try:
         members = await cx.bot.get_chat_member_count(chat.id)
     except TelegramError:
         members = "—"
     creator, n_admins = await _creator(cx.bot, svc, chat.id)
-    lvl = protect.current_level(await protect.guards_state(svc, chat.id))
+    lvl = await protection.level_of(svc, chat.id)
     swear_mode = await swear.get_mode(svc, chat.id)
     rights = await svc.perms.bot_rights(cx.bot, chat.id)
     if rights is None:

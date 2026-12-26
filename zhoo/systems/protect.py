@@ -30,15 +30,9 @@ log = logging.getLogger(__name__)
 S = "protect"
 
 GUARD_KEYS = ("flood", "repeat", "links", "forward", "mentions", "bots", "captcha")
-LEVELS: dict[str, dict[str, bool]] = {
-    "light":  {"flood": True, "repeat": False, "links": False, "forward": False,
-               "mentions": True, "bots": True, "captcha": False},
-    "medium": {"flood": True, "repeat": True, "links": True, "forward": False,
-               "mentions": True, "bots": True, "captcha": False},
-    "strict": {"flood": True, "repeat": True, "links": True, "forward": True,
-               "mentions": True, "bots": True, "captcha": True},
-}
-LEVEL_WORDS = {normalize("خفيف"): "light", normalize("متوسط"): "medium", normalize("صارم"): "strict"}
+LEVEL_WORDS = {normalize(w): lv for w, lv in (
+    ("خفيف", "light"), ("خفيفة", "light"), ("متوسط", "medium"), ("متوسطة", "medium"), ("متوازن", "medium"),
+    ("متوازنة", "medium"), ("صارم", "strict"), ("صارمة", "strict"), ("قصوى", "strict"), ("القصوى", "strict"))}
 
 EXEMPT_RANK = Rank.VIP          # المميز فما فوق مستثنى
 EDIT_RANK = Rank.MANAGER        # تعديل الإعدادات
@@ -57,10 +51,6 @@ CAPTCHA_TTL = 3 * 60
 # ── أدوات ───────────────────────────────────────────
 async def guards_state(svc: Services, chat_id: int) -> dict[str, bool]:
     return {k: (await svc.group_settings.get(chat_id, f"guard_{k}")) not in ("0", "") for k in GUARD_KEYS}
-
-
-def current_level(state: dict[str, bool]) -> str | None:
-    return next((name for name, preset in LEVELS.items() if preset == state), None)
 
 
 async def whitelist(svc: Services, chat_id: int) -> set[str]:
@@ -329,20 +319,66 @@ async def sweep_captcha(context: ContextTypes.DEFAULT_TYPE) -> None:
 
 
 # ── لوحة الإعدادات ──────────────────────────────────
-def panel_keyboard(uid: int, state: dict[str, bool], back: bool = False) -> InlineKeyboardMarkup:
-    buttons = []
-    for k in GUARD_KEYS:
-        name, emoji, _ = T.GUARD_LABELS[k]
-        mark = "✅" if state[k] else "▫️"
-        buttons.append(InlineKeyboardButton(f"{mark} {name}", callback_data=f"g:{uid}:t:{k}"))
-    rows = [buttons[i:i + 2] for i in range(0, len(buttons), 2)]
-    rows.append([InlineKeyboardButton(label, callback_data=f"g:{uid}:p:{lvl}")
-                 for lvl, label in T.GUARD_LEVELS.items()])
+TOGGLE_LOCKS = {"links": "delete", "forward": "delete", "bots": "delete", "ads": "delete", "porn": "mute"}
+TOGGLES = ("swear", "scan", "porn", "ads", "links", "forward", "bots", "captcha", "raid", "flood", "repeat", "mentions")
+
+
+async def panel_state(svc: Services, chat_id: int) -> dict[str, bool]:
+    from zhoo.systems import locks, protection
+    now = await protection.snapshot(svc, chat_id)
+    return {**{k: v == "1" for k, v in now["guards"].items()}, "swear": now["swear"] != "off", "raid": now["raid"] == "1",
+            "scan": now["scan"] == "1", **{k: bool(await locks.get_mode(svc, chat_id, k)) for k in TOGGLE_LOCKS}}
+
+
+async def panel_view(svc: Services, bot, chat_id: int, uid: int, back: bool = False) -> tuple[str, InlineKeyboardMarkup]:
+    """لوحة الحماية الموحدة: المستوى، وكل حماية بزر."""
+    from zhoo.systems import features, protection
+    state = await panel_state(svc, chat_id)
+    lvl = await protection.level_of(svc, chat_id)
+    text = T.GUARD_PANEL.format(level=T.GUARD_LEVELS[lvl] if lvl else T.GUARD_CUSTOM)
+    rights = await svc.perms.bot_rights(bot, chat_id)
+    if rights is None or not (rights.can_delete_messages and rights.can_restrict_members):
+        text += "\n" + T.SHIELD_NEED_RIGHTS
+    if not await features.enabled(svc, chat_id, "protection"):
+        text += "\n" + T.GUARD_FEATURE_OFF
+    rows = [[InlineKeyboardButton(("● " if name == lvl else "") + label, callback_data=f"g:{uid}:p:{name}")
+             for name, label in T.GUARD_LEVELS.items()]]
+    buttons = [InlineKeyboardButton(f"{'✅' if state[k] else '▫️'} {T.GUARD_LABELS[k]}", callback_data=f"g:{uid}:t:{k}")
+               for k in TOGGLES]
+    rows += [buttons[i:i + 2] for i in range(0, len(buttons), 2)]
+    if await protection.can_undo(svc, chat_id):
+        rows.append([InlineKeyboardButton(T.GUARD_UNDO, callback_data=f"g:{uid}:u:-")])
     last = [InlineKeyboardButton(T.BTN_CLOSE, callback_data=f"g:{uid}:x:-")]
     if back:
         last.insert(0, InlineKeyboardButton(T.BTN_BACK, callback_data=f"st:{uid}:home:-"))
     rows.append(last)
-    return InlineKeyboardMarkup(rows)
+    return text, InlineKeyboardMarkup(rows)
+
+
+async def _toggle(svc: Services, bot, chat_id: int, key: str, by: int, rank: Rank) -> str:
+    """يقلب حماية وحدة ويرجع نص التنبيه."""
+    from zhoo.systems import locks, protection, scan, swear
+    on = not (await panel_state(svc, chat_id))[key]
+    if key == "scan":
+        if rank < scan.ON_RANK:
+            return T.SCAN_NEED_OWNER
+        if not on:
+            await svc.group_settings.set(chat_id, "scan_on", "0", by)
+            await svc.audit.log("scan_off", chat_id=chat_id, actor_id=by)
+        elif not await protection.scan_on_free(svc, chat_id, by):
+            return T.SCAN_FREE_FAILED
+        else:
+            await locks.strengthen(svc, bot, chat_id, "porn", "delete", by)
+    elif key == "swear":
+        await swear.set_mode(svc, chat_id, "warn" if on else "off", by)
+    elif key in TOGGLE_LOCKS:
+        await locks.set_mode(svc, bot, chat_id, key, TOGGLE_LOCKS[key] if on else None, by)
+    else:
+        setting = "raid_guard" if key == "raid" else f"guard_{key}"
+        old = await svc.group_settings.set(chat_id, setting, "1" if on else "0", by)
+        await svc.audit.log("setting", chat_id=chat_id, actor_id=by,
+                            details={"key": setting, "from": old, "to": "1" if on else "0"})
+    return ("✅ " if on else "▫️ ") + T.GUARD_LABELS[key]
 
 
 def has_back(msg) -> bool:
@@ -351,21 +387,6 @@ def has_back(msg) -> bool:
     if not markup:
         return False
     return any(b.callback_data and b.callback_data.startswith("st:") for row in markup.inline_keyboard for b in row)
-
-
-def panel_text(state: dict[str, bool]) -> str:
-    lvl = current_level(state)
-    rows = "\n".join(
-        f"{'✅' if state[k] else '▫️'} {T.GUARD_LABELS[k][1]} <b>{T.GUARD_LABELS[k][0]}</b>"
-        for k in GUARD_KEYS
-    )
-    return T.GUARD_PANEL.format(level=T.GUARD_LEVELS[lvl] if lvl else T.GUARD_CUSTOM, rows=rows)
-
-
-async def _apply_level(svc: Services, chat_id: int, level: str, by: int) -> None:
-    for k, on in LEVELS[level].items():
-        await svc.group_settings.set(chat_id, f"guard_{k}", "1" if on else "0", by)
-    await svc.audit.log("setting", chat_id=chat_id, actor_id=by, details={"key": "guard_level", "to": level})
 
 
 async def on_panel_button(q, msg: Message, svc: Services, bot, uid_raw: str, action: str, arg: str) -> None:
@@ -383,47 +404,44 @@ async def on_panel_button(q, msg: Message, svc: Services, bot, uid_raw: str, act
     if rank < EDIT_RANK:
         await q.answer(T.GUARD_NEED_MANAGER, show_alert=True)
         return
-    if action == "t" and arg in GUARD_KEYS:
-        key = f"guard_{arg}"
-        new = "0" if (await svc.group_settings.get(chat_id, key)) == "1" else "1"
-        old = await svc.group_settings.set(chat_id, key, new, q.from_user.id)
-        await svc.audit.log("setting", chat_id=chat_id, actor_id=q.from_user.id,
-                            details={"key": key, "from": old, "to": new})
-        await q.answer(("✅ " if new == "1" else "▫️ ") + T.GUARD_LABELS[arg][0])
-    elif action == "p" and arg in LEVELS:
-        await _apply_level(svc, chat_id, arg, q.from_user.id)
-        await q.answer(T.GUARD_LEVELS[arg])
+    from zhoo.systems import protection
+    if action == "t" and arg in TOGGLES:
+        await q.answer(await _toggle(svc, bot, chat_id, arg, q.from_user.id, rank))
+    elif action == "p" and arg in protection.LEVELS:
+        await q.answer(T.GUARD_LEVELS[arg])          # قبل التطبيق: أول تشغيل للفحص ياخذ كم ثانية
+        await protection.apply(svc, bot, chat_id, arg, q.from_user.id)
+    elif action == "u":
+        done = await protection.undo(svc, bot, chat_id, q.from_user.id)
+        await q.answer(T.GUARD_UNDO_NONE if done is None else T.GUARD_UNDONE)
     else:
         await q.answer()
         return
-    state = await guards_state(svc, chat_id)
+    text, kb = await panel_view(svc, bot, chat_id, q.from_user.id, has_back(msg))
     try:
-        await msg.edit_text(panel_text(state), reply_markup=panel_keyboard(q.from_user.id, state, has_back(msg)))
+        await msg.edit_text(text, reply_markup=kb)
     except BadRequest:
         pass
 
 
 # ── الأوامر ─────────────────────────────────────────
 @registry.command("guard_panel", ("إعدادات الحماية", "الحماية", "اعدادات الحمايه"), section=S,
-                  min_rank=VIEW_RANK, description="لوحة الحماية بالأزرار (تشغيل/إيقاف + المستويات)", order=1)
+                  min_rank=VIEW_RANK, description="لوحة وحدة لكل الحماية: ثلاث مستويات وأزرار تشغيل وإيقاف 🛡", order=1)
 async def cmd_panel(cx: CommandContext) -> None:
-    state = await guards_state(cx.services, cx.chat.id)
-    text = panel_text(state)
-    rights = await cx.services.perms.bot_rights(cx.bot, cx.chat.id)
-    if rights is None or not rights.can_delete_messages:
-        text += "\n" + T.GUARD_NO_DELETE_RIGHT
-    await cx.reply(text, reply_markup=panel_keyboard(cx.user.id, state))
+    text, kb = await panel_view(cx.services, cx.bot, cx.chat.id, cx.user.id)
+    await cx.reply(text, reply_markup=kb)
 
 
 @registry.command("guard_level", ("مستوى الحماية",), section=S, min_rank=EDIT_RANK, args="text",
-                  usage="خفيف / متوسط / صارم", description="يضبط كل الحماية دفعة واحدة", order=2)
+                  usage="خفيف / متوازن / قصوى", description="يضبط كل الحماية دفعة واحدة", order=2)
 async def cmd_level(cx: CommandContext) -> None:
     level = LEVEL_WORDS.get(normalize(cx.raw_args))
     if level is None:
         await cx.reply(T.GUARD_LEVEL_BAD)
         return
-    await _apply_level(cx.services, cx.chat.id, level, cx.user.id)
-    await cx.reply(T.GUARD_LEVEL_SET.format(level=T.GUARD_LEVELS[level]))
+    from zhoo.systems import protection
+    done = await protection.apply(cx.services, cx.bot, cx.chat.id, level, cx.user.id)
+    await cx.reply(T.GUARD_LEVEL_SET.format(level=T.GUARD_LEVELS[level])
+                   + "\n" + (" ⋅ ".join(done) if done else T.SHIELD_ALREADY))
 
 
 async def _set_whitelist(cx: CommandContext, domains: set[str]) -> None:

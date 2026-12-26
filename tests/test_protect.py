@@ -6,7 +6,7 @@ from telegram import Chat, Message, MessageEntity, Update, User
 from zhoo.core import guards
 from zhoo.core.ranks import Rank
 from zhoo.handlers import router
-from zhoo.systems import protect
+from zhoo.systems import protect, protection
 from tests.test_flow import ALI, BOT_ID, CREATOR, GROUP, SARA, _mid, env, make_update, say  # noqa: F401
 
 
@@ -48,7 +48,7 @@ def test_trackers():
 async def _set_level(env, level):
     svc = env[0]
     await svc.groups.upsert(GROUP, "g", None)
-    await protect._apply_level(svc, GROUP, level, CREATOR)
+    await protection.apply(svc, env[1], GROUP, level, CREATOR)
 
 
 async def test_links_deleted_with_escalation(env):
@@ -121,9 +121,9 @@ async def test_whitelist_commands(env):
 
 async def test_level_command_and_panel(env):
     await say(env, CREATOR, "هلا")
-    assert "صارم" in await say(env, CREATOR, "مستوى الحماية صارم")
+    assert "قصوى" in await say(env, CREATOR, "مستوى الحماية صارم")
     out = await say(env, CREATOR, "إعدادات الحماية")
-    assert "🔥 صارم" in out
+    assert "المستوى الحالي: <b>🔥 قصوى" in out
     assert "يحتاج رتبة" in await say(env, ALI, "مستوى الحماية خفيف")
 
 
@@ -145,7 +145,7 @@ async def test_panel_buttons(env):
     q = SimpleNamespace(from_user=SimpleNamespace(id=CREATOR), answer=answer)
     await protect.on_panel_button(q, msg, svc, bot, str(CREATOR), "t", "links")
     assert (await protect.guards_state(svc, GROUP))["links"] is True
-    assert "مخصص" in edits[-1]
+    assert "الحالي: <b>🌿 خفيف" in edits[-1]
     await protect.on_panel_button(q, msg, svc, bot, str(ALI), "p", "strict")
     assert "مو إلك" in answers[-1]
 

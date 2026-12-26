@@ -241,8 +241,11 @@ async def test_shield_off_without_backup_keeps_bots_blocked(env):
     svc, bot, _ = env
     await svc.groups.upsert(GROUP, "g", None)
     await locks.set_mode(svc, bot, GROUP, "bots", "kick", CREATOR)
+    assert await shield.apply_shield(svc, bot, GROUP, CREATOR, False) is None      # مو درع: قفل حطه المالك
+    assert await locks.get_mode(svc, GROUP, "bots") == "kick"
+    await locks.set_mode(svc, bot, GROUP, "names", "kick", CREATOR)                # درع من نسخة قديمة
     await shield.apply_shield(svc, bot, GROUP, CREATOR, False)
-    assert await locks.get_mode(svc, GROUP, "bots") == "delete"
+    assert await locks.get_mode(svc, GROUP, "bots") == "delete" and await locks.get_mode(svc, GROUP, "names") is None
 
 
 async def test_quick_setup_does_not_kick_adder(env):
