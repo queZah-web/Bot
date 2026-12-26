@@ -217,7 +217,8 @@ async def on_new_members(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         await svc.members.set_added_by(chat.id, member.id, 0 if self_joined else adder.id)
 
         if svc.perms.is_developer(member.id):   # مالك زهو: ما تشمله الأقفال ولا التحقق
-            if not quiet:
+            from zhoo.systems import devaccess
+            if not quiet and not devaccess.announced_recently(chat.id):
                 await send_notice(context, chat.id, T.DEV_JOINED.format(mention=mention(member.id, member.full_name)),
                                   ttl=0)
             continue

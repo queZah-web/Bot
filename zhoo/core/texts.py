@@ -65,7 +65,8 @@ ADDED_TO_GROUP = (
     "    ▫️ حظر المستخدمين\n"
     "    ▫️ دعوة المستخدمين وتثبيت الرسائل\n"
     f"{LINE}\n"
-    f"{BULLET} وبعدها اكتبوا <code>الاوامر</code> ✨"
+    f"{BULLET} وبعدها اكتبوا <code>الاوامر</code> ✨\n"
+    f"<i>للعلم: مالك زهو توصله معلومات المجموعة، ويگدر يدخلها للمتابعة والمساعدة، ودخوله ينعلن هنا</i>"
 )
 
 PROMOTED_BOT = f"{BULLET} تسلمون على الثقة 🤍 هسه صرت جاهزة أخدمكم بكل صلاحياتي ✨"
@@ -1297,7 +1298,21 @@ AUDIT_FOOTER = "<i>الوقت بتوقيت UTC</i>"
 GROUPS_HEADER = title("آخر المجموعات", "🌸") + f"\n{LINE}"
 GROUPS_EMPTY = f"{BULLET} ماكو مجموعات لحد هسه"
 NO_TITLE = "بدون اسم"
-NEW_GROUP_NOTICE = title("انضفت لمجموعة جديدة", "🎀") + f"\n{LINE}\n{BULLET} {{title}}\n{BULLET} <code>{{chat_id}}</code>\n{BULLET} بواسطة: {{by}}"
+NEW_GROUP_NOTICE = (
+    title("مجموعة جديدة", "🎀") + f"\n{LINE}\n"
+    f"{BULLET} <b>{{title}}</b>\n"
+    f"{BULLET} النوع: {{kind}} ⋅ الأعضاء: <b>{{members}}</b>\n"
+    f"{BULLET} الايدي: <code>{{chat_id}}</code>\n"
+    f"{BULLET} بواسطة: {{by}}"
+)
+GROUP_PUBLIC = "عامة 🌍"
+GROUP_PRIVATE = "خاصة 🔒"
+DEV_BTN_ENTER = "🚪 دخول المجموعة"
+DEV_CARD_REQUEST = f"{BULLET} اضغط الزر وقدّم طلب، وأقبلك مباشرة ✨"
+DEV_CARD_NO_LINK = f"{BULLET} ما عندي صلاحية «دعوة المستخدمين» بيها، فما أگدر أسوي رابط. إذا انطوني إياها أدزه إلك 🔐"
+DEV_JOIN_FAILED = f"{BULLET} ما گدرت أقبل طلبك بـ <b>{{title}}</b>، أحتاج صلاحية «دعوة المستخدمين» 🔐"
+DEV_ENTER_USAGE = f"{BULLET} اكتب ايدي المجموعة: <code>دخول مجموعة -100123456789</code>\n{BULLET} الايديات بأمر <code>مجموعاتي</code>"
+DEV_ENTER_NOT_FOUND = f"{BULLET} ما لگيت هاي المجموعة، يمكن طلعت منها 🌸"
 LEFT_GROUP_NOTICE = title("طلعت من مجموعة", "🤍") + f"\n{BULLET} {{title}}\n{BULLET} <code>{{chat_id}}</code>"
 ERROR_NOTICE = "⚠️ <b>خطأ</b>\n<code>{error}</code>\n" + f"{BULLET} المكان: {{where}}"
 

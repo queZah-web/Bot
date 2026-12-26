@@ -155,7 +155,7 @@ LAYOUT: dict[str, list[tuple[str, list[str]]]] = {
                                "cosmic_fact"]),
     ],
     "dev": [
-        ("المركز", ["owner_panel", "health", "audit", "my_groups", "global_report"]),
+        ("المركز", ["owner_panel", "health", "audit", "my_groups", "dev_enter", "global_report"]),
         ("الصيانة والنسخ", ["maint_on", "maint_off", "backup", "restore"]),
         ("الإذاعة والمساعدين", ["broadcast", "helper_add", "helper_remove", "helpers_list", "ai_usage"]),
         ("السب العام", ["dev_swear_add", "dev_swear_remove"]),

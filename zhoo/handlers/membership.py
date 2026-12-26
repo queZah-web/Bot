@@ -10,7 +10,8 @@ from telegram.ext import ContextTypes
 
 from zhoo.core import texts as T
 from zhoo.core.context import get_services
-from zhoo.core.fmt import esc, mention
+from zhoo.core.fmt import esc
+from zhoo.systems import devaccess
 
 log = logging.getLogger(__name__)
 
@@ -41,8 +42,7 @@ async def on_my_chat_member(update: Update, context: ContextTypes.DEFAULT_TYPE) 
                                            reply_markup=kb)
         except TelegramError as e:
             log.info("ما كدرت أرحب بالمجموعة %s: %s", chat.id, e)
-        await _notify_owner(context, T.NEW_GROUP_NOTICE.format(
-            title=esc(chat.title or ""), chat_id=chat.id, by=mention(actor.id, actor.full_name)))
+        await devaccess.send_card(context.bot, svc, chat, actor)
 
     elif was_in and not now_in:
         await svc.groups.set_active(chat.id, False)
@@ -55,6 +55,10 @@ async def on_my_chat_member(update: Update, context: ContextTypes.DEFAULT_TYPE) 
             await context.bot.send_message(chat.id, T.PROMOTED_BOT)
         except TelegramError:
             pass
+    # انضافت أول كعضو وبعدين صار عندها صلاحية الدعوة: هسه نگدر ندز زر الدخول
+    if was_in and now_in and not chat.username and devaccess.can_invite(cmu.new_chat_member) \
+            and not devaccess.can_invite(cmu.old_chat_member):
+        await devaccess.send_card(context.bot, svc, chat, actor)
 
 
 async def on_chat_member(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:

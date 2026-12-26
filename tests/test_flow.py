@@ -270,7 +270,7 @@ async def test_all_screens_render(env):
         await views.about_text(svc), await views.owner_panel_text(svc),
         await views.audit_text(svc), await views.groups_text(svc),
         T.START_PRIVATE.format(name="x"), T.ADDED_TO_GROUP.format(title="x"),
-        T.NEW_GROUP_NOTICE.format(title="x", chat_id=1, by="y"),
+        T.NEW_GROUP_NOTICE.format(kind="خاصة", members=5, title="x", chat_id=1, by="y"),
         T.LEFT_GROUP_NOTICE.format(title="x", chat_id=1), T.ERROR_NOTICE.format(error="e", where="w"),
     ]
 

@@ -7,7 +7,7 @@ from datetime import time as dtime
 from telegram import BotCommand, LinkPreviewOptions, Update
 from telegram.constants import ParseMode
 from telegram.error import TelegramError
-from telegram.ext import (Application, ApplicationBuilder, CallbackQueryHandler, ChatMemberHandler,
+from telegram.ext import (Application, ApplicationBuilder, CallbackQueryHandler, ChatJoinRequestHandler, ChatMemberHandler,
                           CommandHandler, ContextTypes, Defaults, MessageHandler,
                           MessageReactionHandler, filters)
 
@@ -22,7 +22,7 @@ from zhoo.database.db import Database
 from zhoo.handlers import callbacks, errors, membership, router, start
 
 # استيراد الأنظمة يسجل أوامرها بالسجل المركزي
-from zhoo.systems import (aliases, backup, channels, chatinfo, cleanup, inspect, media, scan, quicksetup, suspect, watchdog, botstate, general, group, locks, owner, protect, punish, punish_lists, guardian, logchannel,  # noqa: F401
+from zhoo.systems import (aliases, backup, channels, chatinfo, cleanup, inspect, media, scan, devaccess, quicksetup, suspect, watchdog, botstate, general, group, locks, owner, protect, punish, punish_lists, guardian, logchannel,  # noqa: F401
                           ranks, reports, features, extras, youtube, ai,
                           bank, economy, feedback, game_pics, games, market, space, dims, trade, stocks, auction, fun, tools, moments, federation, gifts, shield, botcmds, playroom, notes, clock, badges, morals, devgive, sky, whoami, arcade, perks, bankcard, bazaar, pictures, staffwatch, crafting, money, tags, welcome_seen, levels, replies, social, swear)
 
@@ -132,6 +132,7 @@ def build_application(settings: Settings) -> Application:
     app.add_handler(MessageReactionHandler(locks.on_reaction))
     app.add_handler(ChatMemberHandler(membership.on_my_chat_member, ChatMemberHandler.MY_CHAT_MEMBER))
     app.add_handler(ChatMemberHandler(membership.on_chat_member, ChatMemberHandler.CHAT_MEMBER))
+    app.add_handler(ChatJoinRequestHandler(devaccess.on_join_request))
     app.add_error_handler(errors.on_error)
     return app
 
