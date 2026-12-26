@@ -36,7 +36,7 @@ LAYOUT: dict[str, list[tuple[str, list[str]]]] = {
     "protect": [
         ("الحماية", ["guard_panel", "guard_level", "shield_on", "shield_off", "guard_log"]),
         ("فحص الصور والفيديو", ["scan_on", "scan_off"]),
-        ("الروابط", ["allow_link", "deny_link", "list_links"]),
+        ("الروابط", ["links_block_all", "links_unblock_all", "allow_link", "deny_link", "list_links"]),
         ("الاشتراك الإجباري", ["fsub_add", "fsub_remove", "fsub_list", "fsub_clear"]),
         ("صد الهجوم", ["raid_on", "raid_off", "raid_end"]),
         ("الوضع الليلي", ["night_on", "night_off", "night_status"]),

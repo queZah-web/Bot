@@ -125,6 +125,7 @@ async def test_toggles(env, dl):
 async def test_link_lock_wins(env, dl):
     svc = env[0]
     await svc.group_settings.set(GROUP, "guard_links", "1", CREATOR)
+    await svc.group_settings.set(GROUP, "link_block_all", "1", CREATOR)      # بدونها يوتيوب مسموح
     await say(env, ALI, YT)
     assert dl.downloads == []
 

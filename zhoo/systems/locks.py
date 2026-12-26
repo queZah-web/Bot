@@ -573,6 +573,9 @@ async def cmd_lock(cx: CommandContext) -> None:
                 text += "\n" + T.LOCK_NATIVE_SHARED
         elif lock.key != "chat" and (rights is None or not rights.can_delete_messages):
             text += "\n" + T.LOCK_NEED_RIGHTS
+        if lock.key == "links":
+            from zhoo.systems.protect import links_note
+            text += "\n" + await links_note(cx.services, cx.chat.id)
         if lock.key in ("porn", "gore"):
             from zhoo.systems import scan
             if not await (scan.cloud if lock.key == "gore" else scan.enabled)(cx.services, cx.chat.id):

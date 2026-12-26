@@ -113,7 +113,7 @@ async def test_panel_every_button(g):
         views.append((text, reply_markup))
     msg = SimpleNamespace(chat=SimpleNamespace(id=GROUP), edit_text=edit_text)
     q = SimpleNamespace(from_user=SimpleNamespace(id=CREATOR), answer=answer)
-    for key in protect.TOGGLES:
+    for key in protect.TOGGLES + ("nolinks",):
         was = (await protect.panel_state(g.svc, GROUP))[key]
         for want in (not was, was):
             await protect.on_panel_button(q, msg, g.svc, g.bot, str(CREATOR), "t", key)

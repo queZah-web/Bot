@@ -15,6 +15,8 @@ DEFAULTS: dict[str, str] = {
     "guard_bots": "1",
     "guard_captcha": "0",
     "link_whitelist": "",
+    "link_denied": "",         # من المواقع المسموحة أصلاً (يوتيوب وتيك توك) والمالك منعها
+    "link_block_all": "0",     # 1 = ولا رابط، حتى المسموح
     # الأقفال
     "lock_photos": "0", "lock_videos": "0", "lock_gifs": "0", "lock_stickers": "0",
     "lock_voice": "0", "lock_audio": "0", "lock_files": "0", "lock_contacts": "0",

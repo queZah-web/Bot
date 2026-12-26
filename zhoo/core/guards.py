@@ -37,7 +37,8 @@ def split_link(link: str) -> tuple[str, str]:
     """يرجع (المضيف، المسار) بحروف صغيرة."""
     link = link.strip().lower()
     link = re.sub(r"^[a-z]+://", "", link)
-    host, _, path = link.partition("/")
+    m = re.match(r"([^/?#\\]*)[/\\]?(.*)", link, re.S)      # evil.com?x=.youtube.com مو يوتيوب
+    host, path = m.group(1), m.group(2)
     host = host.split("@")[-1].split(":")[0]
     if host.startswith("www."):
         host = host[4:]
@@ -55,6 +56,9 @@ def link_allowed(link: str, whitelist: set[str], chat_username: str | None) -> b
     host, path = split_link(link)
     if host in _TG_HOSTS and chat_username and path.split("/")[0].split("?")[0] == chat_username.lower():
         return True  # رابط المجموعة نفسها
+    if path.startswith(("redirect", "link/")) and (host == "youtube.com" or host.endswith((".youtube.com", ".tiktok.com"))
+                                                   or host == "tiktok.com"):
+        return False  # صفحة تحويل توديك لموقع ثاني
     return any(host == d or host.endswith("." + d) for d in whitelist)
 
 

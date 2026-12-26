@@ -53,9 +53,42 @@ async def guards_state(svc: Services, chat_id: int) -> dict[str, bool]:
     return {k: (await svc.group_settings.get(chat_id, f"guard_{k}")) not in ("0", "") for k in GUARD_KEYS}
 
 
+# مواقع مسموحة للأعضاء من البداية (زهو تحمّل منها). كل موقع وعناوينه
+DEFAULT_SITES = (frozenset({"youtube.com", "youtu.be"}), frozenset({"tiktok.com"}))
+
+
+async def _domains(svc: Services, chat_id: int, key: str) -> set[str]:
+    return {d for d in (await svc.group_settings.get(chat_id, key)).split(",") if d}
+
+
+async def allowed_domains(svc: Services, chat_id: int) -> set[str]:
+    """القائمة: يوتيوب وتيك توك (إذا ما انمنعوا) + اللي ضافه المالك."""
+    denied = await _domains(svc, chat_id, "link_denied")
+    return await _domains(svc, chat_id, "link_whitelist") | {d for site in DEFAULT_SITES for d in site if d not in denied}
+
+
+async def blocks_all_links(svc: Services, chat_id: int) -> bool:
+    return await svc.group_settings.get(chat_id, "link_block_all") == "1"
+
+
 async def whitelist(svc: Services, chat_id: int) -> set[str]:
-    raw = await svc.group_settings.get(chat_id, "link_whitelist")
-    return {d for d in raw.split(",") if d}
+    """المسموح فعلاً هسه («منع كل الروابط» يوقف القائمة بدون ما يمسحها)."""
+    return set() if await blocks_all_links(svc, chat_id) else await allowed_domains(svc, chat_id)
+
+
+async def set_block_all(svc: Services, bot, chat_id: int, on: bool, by: int) -> None:
+    from zhoo.systems import locks
+    old = await svc.group_settings.set(chat_id, "link_block_all", "1" if on else "0", by)
+    await svc.audit.log("setting", chat_id=chat_id, actor_id=by,
+                        details={"key": "link_block_all", "from": old, "to": "1" if on else "0"})
+    if on:       # المنع ما إله معنى والروابط مفتوحة
+        await locks.strengthen(svc, bot, chat_id, "links", "delete", by)
+
+
+async def links_note(svc: Services, chat_id: int) -> str:
+    """سطر يوضح شنو المسموح والروابط مقفولة."""
+    names = sorted(await whitelist(svc, chat_id))
+    return T.LINKS_NOTE_SOME.format(names=" ⋅ ".join(names)) if names else T.LINKS_NOTE_NONE
 
 
 async def _delete_later(context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -327,7 +360,8 @@ async def panel_state(svc: Services, chat_id: int) -> dict[str, bool]:
     from zhoo.systems import locks, protection
     now = await protection.snapshot(svc, chat_id)
     return {**{k: v == "1" for k, v in now["guards"].items()}, "swear": now["swear"] != "off", "raid": now["raid"] == "1",
-            "scan": now["scan"] == "1", **{k: bool(await locks.get_mode(svc, chat_id, k)) for k in TOGGLE_LOCKS}}
+            "scan": now["scan"] == "1",
+            "nolinks": bool(now["locks"]["links"]) and await blocks_all_links(svc, chat_id), **{k: bool(await locks.get_mode(svc, chat_id, k)) for k in TOGGLE_LOCKS}}
 
 
 async def panel_view(svc: Services, bot, chat_id: int, uid: int, back: bool = False) -> tuple[str, InlineKeyboardMarkup]:
@@ -346,6 +380,8 @@ async def panel_view(svc: Services, bot, chat_id: int, uid: int, back: bool = Fa
     buttons = [InlineKeyboardButton(f"{'✅' if state[k] else '▫️'} {T.GUARD_LABELS[k]}", callback_data=f"g:{uid}:t:{k}")
                for k in TOGGLES]
     rows += [buttons[i:i + 2] for i in range(0, len(buttons), 2)]
+    rows.append([InlineKeyboardButton(f"{'✅' if state['nolinks'] else '▫️'} {T.GUARD_LABELS['nolinks']}",
+                                      callback_data=f"g:{uid}:t:nolinks")])
     if await protection.can_undo(svc, chat_id):
         rows.append([InlineKeyboardButton(T.GUARD_UNDO, callback_data=f"g:{uid}:u:-")])
     last = [InlineKeyboardButton(T.BTN_CLOSE, callback_data=f"g:{uid}:x:-")]
@@ -369,10 +405,14 @@ async def _toggle(svc: Services, bot, chat_id: int, key: str, by: int, rank: Ran
             return T.SCAN_FREE_FAILED
         else:
             await locks.strengthen(svc, bot, chat_id, "porn", "delete", by)
+    elif key == "nolinks":
+        await set_block_all(svc, bot, chat_id, on, by)
     elif key == "swear":
         await swear.set_mode(svc, chat_id, "warn" if on else "off", by)
     elif key in TOGGLE_LOCKS:
         await locks.set_mode(svc, bot, chat_id, key, TOGGLE_LOCKS[key] if on else None, by)
+        if key == "links" and not on and await blocks_all_links(svc, chat_id):
+            await set_block_all(svc, bot, chat_id, False, by)
     else:
         setting = "raid_guard" if key == "raid" else f"guard_{key}"
         old = await svc.group_settings.set(chat_id, setting, "1" if on else "0", by)
@@ -405,7 +445,7 @@ async def on_panel_button(q, msg: Message, svc: Services, bot, uid_raw: str, act
         await q.answer(T.GUARD_NEED_MANAGER, show_alert=True)
         return
     from zhoo.systems import protection
-    if action == "t" and arg in TOGGLES:
+    if action == "t" and arg in TOGGLES + ("nolinks",):
         await q.answer(await _toggle(svc, bot, chat_id, arg, q.from_user.id, rank))
     elif action == "p" and arg in protection.LEVELS:
         await q.answer(T.GUARD_LEVELS[arg])          # قبل التطبيق: أول تشغيل للفحص ياخذ كم ثانية
@@ -444,6 +484,10 @@ async def cmd_level(cx: CommandContext) -> None:
                    + "\n" + (" ⋅ ".join(done) if done else T.SHIELD_ALREADY))
 
 
+def _default_site(domain: str) -> frozenset[str]:
+    return next((s for s in DEFAULT_SITES if domain in s), frozenset())
+
+
 async def _set_whitelist(cx: CommandContext, domains: set[str]) -> None:
     await cx.services.group_settings.set(cx.chat.id, "link_whitelist", ",".join(sorted(domains)), cx.user.id)
 
@@ -455,14 +499,22 @@ async def cmd_allow_link(cx: CommandContext) -> None:
     if domain is None:
         await cx.reply(T.WHITELIST_BAD)
         return
-    wl = await whitelist(cx.services, cx.chat.id)
+    denied = await _domains(cx.services, cx.chat.id, "link_denied")
+    site = _default_site(domain)
+    if site & denied:         # يوتيوب/تيك توك جان ممنوع: يرجع
+        await cx.services.group_settings.set(cx.chat.id, "link_denied", ",".join(sorted(denied - site)), cx.user.id)
+    wl = await _domains(cx.services, cx.chat.id, "link_whitelist")
     if len(wl) >= 50:
         wl = set(sorted(wl)[:49])
-    wl.add(domain)
+    if not site:
+        wl.add(domain)
     await _set_whitelist(cx, wl)
     await cx.services.audit.log("setting", chat_id=cx.chat.id, actor_id=cx.user.id,
                                 details={"key": "link_whitelist", "add": domain})
-    await cx.reply(T.WHITELIST_ADDED.format(domain=esc(domain)))
+    text = T.WHITELIST_ADDED.format(domain=esc(domain))
+    if await blocks_all_links(cx.services, cx.chat.id):
+        text += "\n" + T.LINKS_STILL_BLOCKED
+    await cx.reply(text)
 
 
 @registry.command("deny_link", ("منع رابط",), section=S, min_rank=EDIT_RANK, args="text",
@@ -472,11 +524,14 @@ async def cmd_deny_link(cx: CommandContext) -> None:
     if domain is None:
         await cx.reply(T.WHITELIST_BAD)
         return
-    wl = await whitelist(cx.services, cx.chat.id)
-    if domain not in wl:
+    wl = await _domains(cx.services, cx.chat.id, "link_whitelist")
+    denied, site = await _domains(cx.services, cx.chat.id, "link_denied"), _default_site(domain)
+    if domain not in wl and not (site - denied):
         await cx.reply(T.WHITELIST_NOT_FOUND.format(domain=esc(domain)))
         return
-    wl.discard(domain)
+    wl -= {domain} | site
+    if site:
+        await cx.services.group_settings.set(cx.chat.id, "link_denied", ",".join(sorted(denied | site)), cx.user.id)
     await _set_whitelist(cx, wl)
     await cx.services.audit.log("setting", chat_id=cx.chat.id, actor_id=cx.user.id,
                                 details={"key": "link_whitelist", "remove": domain})
@@ -486,9 +541,28 @@ async def cmd_deny_link(cx: CommandContext) -> None:
 @registry.command("list_links", ("الروابط المسموحة", "الروابط المسموحه"), section=S, min_rank=VIEW_RANK,
                   description="قائمة المواقع المسموح بروابطها", order=5)
 async def cmd_list_links(cx: CommandContext) -> None:
-    wl = sorted(await whitelist(cx.services, cx.chat.id))
+    wl = sorted(await allowed_domains(cx.services, cx.chat.id))
     body = "\n".join(f"▫️ <code>{esc(d)}</code>" for d in wl) if wl else T.WHITELIST_EMPTY
+    if await blocks_all_links(cx.services, cx.chat.id):
+        body += "\n" + T.LINKS_STILL_BLOCKED
     await cx.reply(f"{T.WHITELIST_HEADER}\n{body}")
+
+
+@registry.command("links_block_all", ("منع كل الروابط", "منع الروابط كلها", "قفل كل الروابط"), section=S,
+                  min_rank=EDIT_RANK, description="ولا رابط للأعضاء، حتى يوتيوب وتيك توك", order=5)
+async def cmd_block_all_links(cx: CommandContext) -> None:
+    await set_block_all(cx.services, cx.bot, cx.chat.id, True, cx.user.id)
+    await cx.reply(T.LINKS_ALL_BLOCKED)
+
+
+@registry.command("links_unblock_all", ("الغاء منع كل الروابط", "سماح يوتيوب وتيك توك", "سماح الروابط المسموحة"),
+                  section=S, min_rank=EDIT_RANK, description="يرجع يسمح بيوتيوب وتيك توك والمواقع المسموحة", order=5)
+async def cmd_unblock_all_links(cx: CommandContext) -> None:
+    svc, chat_id = cx.services, cx.chat.id
+    await set_block_all(svc, cx.bot, chat_id, False, cx.user.id)
+    if await _domains(svc, chat_id, "link_denied"):
+        await svc.group_settings.set(chat_id, "link_denied", "", cx.user.id)
+    await cx.reply(T.LINKS_UNBLOCKED + "\n" + await links_note(svc, chat_id))
 
 
 _LOG_NAMES = {
